@@ -11,4 +11,5 @@ public interface IInventoryService
     Task<Result> AdjustmentOutAsync(AdjustStockDto dto);
     Task<Result> ConsumeAsync(ConsumeIngredientDto dto);
     Task<Result> WasteAsync(WasteIngredientDto dto);
+    Task<Result> PurchaseReturnAsync(PurchaseReturnDto dto);
 }

@@ -740,10 +740,17 @@ public class InventoryService : IInventoryService
             Int128.Zero,
             (total, allocation) => total + allocation.Quantity);
 
+        // Only the portion covered by the unit's positive stock carries value.
+        // Packages are consumed before unassigned stock, so calculate their
+        // share against covered quantity, not the full requested quantity.
+        var coveredQuantity = Math.Min(
+            scaledBaseQuantity,
+            Math.Max(0, unit.StockBalance.Quantity));
+
         var packageRemovalValue = CalculateRemovalValue(
             removalValue,
-            scaledBaseQuantity,
-            (long)packageAllocatedQuantity);
+            coveredQuantity,
+            Math.Min((long)packageAllocatedQuantity, coveredQuantity));
 
         var packageValueAllocations = AllocatePackageValues(
             packageAllocations,
@@ -898,5 +905,144 @@ public class InventoryService : IInventoryService
             quotient++;
 
         return (long)quotient;
+    }
+
+    public async Task<Result> PurchaseReturnAsync(PurchaseReturnDto dto)
+    {
+        if (dto.IngredientId <= 0)
+            return Result.Failure("Invalid ingredient ID.");
+
+        if (dto.StockPackageId <= 0)
+            return Result.Failure("Invalid stock package ID.");
+
+        var notes = string.IsNullOrWhiteSpace(dto.Notes)
+            ? null
+            : dto.Notes.Trim();
+
+        if (notes?.Length > 500)
+            return Result.Failure("Notes cannot exceed 500 characters.");
+
+        var ingredient = await _unitOfWork.Inventory
+            .GetForInventoryUpdateAsync(dto.IngredientId);
+
+        if (ingredient is null)
+            return Result.Failure("Ingredient was not found.");
+
+        if (!ingredient.IsActive)
+            return Result.Failure(
+                "Cannot return stock for an inactive ingredient.");
+
+        if (ingredient.StockBalance is null)
+            return Result.Failure(
+                "Ingredient stock balance was not found.");
+
+        var package = ingredient.Units
+            .SelectMany(x => x.Packages)
+            .FirstOrDefault(x => x.Id == dto.StockPackageId);
+
+        if (package is null)
+            return Result.Failure(
+                "Stock package was not found for this ingredient.");
+
+        var unit = ingredient.Units
+            .First(x => x.Id == package.IngredientUnitId);
+
+        if (!unit.IsPackaging)
+            return Result.Failure(
+                "Only packages belonging to packaging units can be returned.");
+
+        if (unit.StockBalance is null)
+            return Result.Failure(
+                "Stock balance for the package unit was not found.");
+
+        if (package.Status is not (
+                PackageStatus.Unopened or PackageStatus.Opened)
+            || package.RemainingQuantity <= 0)
+        {
+            return Result.Failure(
+                "This package has no remaining stock to return.");
+        }
+
+        if (package.RemainingValue < 0)
+            return Result.Failure(
+                "The package has an invalid remaining inventory value.");
+
+        // The exact remaining package value must be available in both balances.
+        if (unit.StockBalance.InventoryValue < package.RemainingValue
+            || ingredient.StockBalance.InventoryValue < package.RemainingValue)
+        {
+            return Result.Failure(
+                "The package remaining value exceeds the available inventory value.");
+        }
+
+        long newUnitQuantity;
+        long newAggregateQuantity;
+        long newUnitInventoryValue;
+        long newAggregateInventoryValue;
+
+        try
+        {
+            newUnitQuantity = checked(
+                unit.StockBalance.Quantity - package.RemainingQuantity);
+
+            newAggregateQuantity = checked(
+                ingredient.StockBalance.Quantity - package.RemainingQuantity);
+
+            newUnitInventoryValue = checked(
+                unit.StockBalance.InventoryValue - package.RemainingValue);
+
+            newAggregateInventoryValue = checked(
+                ingredient.StockBalance.InventoryValue - package.RemainingValue);
+        }
+        catch (OverflowException)
+        {
+            return Result.Failure(
+                "Purchase return exceeds the supported stock range.");
+        }
+
+        var now = DateTime.UtcNow;
+
+        var returnedQuantity = package.RemainingQuantity;
+        var returnedValue = package.RemainingValue;
+
+        var transaction = new InventoryTransaction
+        {
+            IngredientId = ingredient.Id,
+            IngredientUnitId = unit.Id,
+            Type = InventoryTransactionType.PurchaseReturn,
+            UnitQuantityDelta = null,
+            QuantityDelta = -returnedQuantity,
+            ConversionFactorSnapshot = null,
+            InventoryValueDelta = -returnedValue,
+            CreatedAtUtc = now,
+            Notes = notes
+        };
+
+        transaction.PackageMovements.Add(
+            new InventoryTransactionPackage
+            {
+                StockPackage = package,
+                QuantityDelta = -returnedQuantity,
+                InventoryValueDelta = -returnedValue
+            });
+
+        // Preserve the package history; remove only its remaining stock.
+        package.RemainingQuantity = 0;
+        package.RemainingValue = 0;
+        package.Status = PackageStatus.Returned;
+
+        unit.StockBalance.Quantity = newUnitQuantity;
+        unit.StockBalance.InventoryValue = newUnitInventoryValue;
+        unit.StockBalance.UpdatedAtUtc = now;
+
+        ingredient.StockBalance.Quantity = newAggregateQuantity;
+        ingredient.StockBalance.InventoryValue = newAggregateInventoryValue;
+        ingredient.StockBalance.UpdatedAtUtc = now;
+
+        _unitOfWork.Inventory.AddTransaction(transaction);
+
+        await _unitOfWork.SaveChangesAsync();
+
+        return Result.Success("Purchase return recorded successfully.");
     }
 }
