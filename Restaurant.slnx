@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Restaurant.BLL/Restaurant.BLL.csproj" />
+  <Project Path="Restaurant.DAL/Restaurant.DAL.csproj" />
+  <Project Path="Restaurant.Desktop/Restaurant.Desktop.csproj" />
+  <Project Path="Restaurant.Tests/Restaurant.Tests.csproj" />
+</Solution>

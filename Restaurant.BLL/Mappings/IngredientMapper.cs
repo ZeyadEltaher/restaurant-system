@@ -1,0 +1,51 @@
+using Restaurant.BLL.DTOs;
+using Restaurant.DAL.Entities;
+
+namespace Restaurant.BLL.Mappings;
+
+public static class IngredientMapper
+{
+    public static IngredientListDto ToListDto(Ingredient ingredient)
+    {
+        return new IngredientListDto
+        {
+            Id = ingredient.Id,
+            Name = ingredient.Name,
+            BaseUnitName = ingredient.BaseUnit.Name,
+            BaseUnitSymbol = ingredient.BaseUnit.Symbol,
+            IsActive = ingredient.IsActive,
+            StockQuantity = ingredient.StockBalance!.Quantity,
+            InventoryValue = ingredient.StockBalance.InventoryValue
+        };
+    }
+
+    public static IngredientDetailsDto ToDetailsDto(Ingredient ingredient)
+    {
+        return new IngredientDetailsDto
+        {
+            Id = ingredient.Id,
+            Name = ingredient.Name,
+            BaseUnitId = ingredient.BaseUnitId,
+            BaseUnitName = ingredient.BaseUnit.Name,
+            BaseUnitSymbol = ingredient.BaseUnit.Symbol,
+            IsActive = ingredient.IsActive,
+            CreatedAtUtc = ingredient.CreatedAtUtc,
+            StockQuantity = ingredient.StockBalance!.Quantity,
+            InventoryValue = ingredient.StockBalance.InventoryValue,
+            StockUpdatedAtUtc = ingredient.StockBalance.UpdatedAtUtc,
+
+            Units = ingredient.Units
+                .Select(x => new IngredientUnitDto
+                {
+                    UnitId = x.UnitId,
+                    UnitName = x.Unit.Name,
+                    UnitSymbol = x.Unit.Symbol,
+                    ConversionFactor = x.ConversionFactor
+                        / (decimal)InventoryPrecision.QuantityScale,
+                        IsPackaging = x.IsPackaging,
+                    StockQuantity = x.StockBalance!.Quantity
+                })
+                .ToList()
+        };
+    }
+}

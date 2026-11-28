@@ -1,0 +1,40 @@
+using Microsoft.EntityFrameworkCore;
+using Restaurant.DAL.Context;
+using Restaurant.DAL.Entities;
+using Restaurant.DAL.Repositories.Interfaces;
+
+namespace Restaurant.DAL.Repositories.Implementations;
+
+public class InventoryRepository : IInventoryRepository
+{
+    private readonly ApplicationDbContext _context;
+
+    public InventoryRepository(ApplicationDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<Ingredient?> GetForInventoryUpdateAsync(int ingredientId)
+    {
+        return await _context.Ingredients
+            .Include(x => x.StockBalance)
+            .Include(x => x.Units)
+                .ThenInclude(x => x.StockBalance)
+            .Include(x => x.Units)
+                .ThenInclude(x => x.Packages)
+            .FirstOrDefaultAsync(x => x.Id == ingredientId);
+    }
+
+    public async Task<bool> HasOpeningStockAsync(int ingredientId)
+    {
+        return await _context.InventoryTransactions
+            .AnyAsync(x =>
+                x.IngredientId == ingredientId &&
+                x.Type == InventoryTransactionType.OpeningStock);
+    }
+
+    public void AddTransaction(InventoryTransaction transaction)
+    {
+        _context.InventoryTransactions.Add(transaction);
+    }
+}

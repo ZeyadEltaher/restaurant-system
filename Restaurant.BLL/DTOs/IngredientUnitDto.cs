@@ -1,0 +1,11 @@
+namespace Restaurant.BLL.DTOs;
+
+public class IngredientUnitDto
+{
+    public int UnitId { get; set; }
+    public string UnitName { get; set; } = string.Empty;
+    public string UnitSymbol { get; set; } = string.Empty;
+    public decimal ConversionFactor { get; set; }
+    public bool IsPackaging { get; set; }
+    public long StockQuantity { get; set; }
+}

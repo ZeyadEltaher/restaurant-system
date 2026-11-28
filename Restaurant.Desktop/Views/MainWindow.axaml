@@ -1,0 +1,820 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Restaurant.Desktop.ViewModels"
+        x:Class="Restaurant.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Root &amp; Reed — Overview"
+        Width="1440"
+        Height="920"
+        MinWidth="1120"
+        MinHeight="760"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Inter"
+        FontSize="14"
+        Foreground="{DynamicResource InkBrush}"
+        Background="{DynamicResource BackdropBrush}">
+
+    <!--
+        Design tokens
+        Spacing : 4 / 8 / 12 / 16 / 20 / 24
+        Radius  : 16 panels, 10 controls, 8 badges and table header
+        Type    : 24 title / 16 section / 14 body / 13 secondary / 26 figures
+        Height  : 64 top bar, 44 search, 40 buttons, 36 filter chips
+        Glass   : white at ~70% over a coloured backdrop, 1px light edge, soft shadow
+        Motion  : 140-180ms ease-out on colour, lift and press; 280ms fade for rows; 360ms for chart bars
+    -->
+    <Window.Resources>
+        <LinearGradientBrush x:Key="BackdropBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#E3ECF8" Offset="0"/>
+            <GradientStop Color="#ECE8F8" Offset="0.55"/>
+            <GradientStop Color="#E2F1F2" Offset="1"/>
+        </LinearGradientBrush>
+
+        <SolidColorBrush x:Key="GlassBrush">#B8FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="GlassEdgeBrush">#E6FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="GlassControlBrush">#99FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="GlassControlHoverBrush">#D9FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="GlassSolidBrush">#F2FFFFFF</SolidColorBrush>
+
+        <SolidColorBrush x:Key="InkBrush">#172033</SolidColorBrush>
+        <SolidColorBrush x:Key="InkSecondaryBrush">#4B576A</SolidColorBrush>
+        <SolidColorBrush x:Key="TintBrush">#14172033</SolidColorBrush>
+        <SolidColorBrush x:Key="RuleBrush">#2E172033</SolidColorBrush>
+        <SolidColorBrush x:Key="RuleSoftBrush">#14172033</SolidColorBrush>
+        <SolidColorBrush x:Key="RowHoverBrush">#1A2D5BE3</SolidColorBrush>
+
+        <SolidColorBrush x:Key="AccentBrush">#2D5BE3</SolidColorBrush>
+        <SolidColorBrush x:Key="AccentHoverBrush">#2449C2</SolidColorBrush>
+        <SolidColorBrush x:Key="AccentPressedBrush">#1D3BA0</SolidColorBrush>
+        <SolidColorBrush x:Key="OnAccentBrush">#FFFFFF</SolidColorBrush>
+        <SolidColorBrush x:Key="PositiveBrush">#17704A</SolidColorBrush>
+        <SolidColorBrush x:Key="BarBrush">#7A94E8</SolidColorBrush>
+
+        <StreamGeometry x:Key="IconOverview">M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 0h7v7h-7v-7z</StreamGeometry>
+        <StreamGeometry x:Key="IconOrders">M4 6h16M4 12h16M4 18h10</StreamGeometry>
+        <StreamGeometry x:Key="IconMenu">M6 3h12a1 1 0 0 1 1 1v16l-7-3-7 3V4a1 1 0 0 1 1-1z</StreamGeometry>
+        <StreamGeometry x:Key="IconCustomers">M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1m8-11a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm7 11v-1a3 3 0 0 0-2.2-2.9M16 5.1a3 3 0 0 1 0 5.8</StreamGeometry>
+        <StreamGeometry x:Key="IconAnalytics">M4 19V9m6 10V5m6 14v-7m4 7H2</StreamGeometry>
+        <StreamGeometry x:Key="IconSettings">M4 7h10m4 0h2M4 17h2m4 0h10M16 5v4m-8 6v4</StreamGeometry>
+        <StreamGeometry x:Key="IconBell">M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9zm-4.27 13a2 2 0 0 1-3.46 0</StreamGeometry>
+        <StreamGeometry x:Key="IconSearch">M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm10 2-4.35-4.35</StreamGeometry>
+    </Window.Resources>
+
+    <Window.Styles>
+        <!-- Typography -->
+        <Style Selector="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.title">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="LineHeight" Value="32"/>
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="LineHeight" Value="24"/>
+        </Style>
+        <Style Selector="TextBlock.figure">
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="LineHeight" Value="32"/>
+        </Style>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}"/>
+            <Setter Property="LineHeight" Value="20"/>
+        </Style>
+        <Style Selector="TextBlock.delta">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource PositiveBrush}"/>
+        </Style>
+
+        <!-- Glass panel -->
+        <Style Selector="Border.glass">
+            <Setter Property="Background" Value="{DynamicResource GlassBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="BoxShadow" Value="0 8 32 0 #190F1F3D"/>
+        </Style>
+
+        <!-- Icons -->
+        <Style Selector="Path.icon">
+            <Setter Property="StrokeThickness" Value="1.75"/>
+            <Setter Property="StrokeLineCap" Value="Round"/>
+            <Setter Property="StrokeJoin" Value="Round"/>
+            <Setter Property="Stroke" Value="{DynamicResource InkSecondaryBrush}"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Stroke" Duration="0:0:0.16"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.tab:pointerover Path.icon">
+            <Setter Property="Stroke" Value="{DynamicResource InkBrush}"/>
+        </Style>
+        <Style Selector="Button.tab.active Path.icon">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+        </Style>
+
+        <!-- Buttons: base, colour fade, lift on hover, press -->
+        <Style Selector="Button">
+            <Setter Property="FontFamily" Value="Inter"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="MinHeight" Value="40"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="RenderTransform" Value="none"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.16"/>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.16"/>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.16"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button:pointerover">
+            <Setter Property="RenderTransform" Value="translateY(-1px)"/>
+        </Style>
+        <Style Selector="Button:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.97)"/>
+        </Style>
+        <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="Button:disabled">
+            <Setter Property="Opacity" Value="0.45"/>
+        </Style>
+
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="20,0"/>
+        </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+        </Style>
+        <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+        </Style>
+
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="{DynamicResource GlassControlBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource GlassControlHoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        </Style>
+        <Style Selector="Button.secondary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TintBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        </Style>
+
+        <Style Selector="Button.period">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}"/>
+        </Style>
+        <Style Selector="Button.period:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource GlassControlHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        </Style>
+        <Style Selector="Button.period:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TintBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        </Style>
+
+        <!-- Top bar tabs: active tab is a solid glass pill -->
+        <Style Selector="Button.tab">
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}"/>
+        </Style>
+        <Style Selector="Button.tab.active">
+            <Setter Property="Background" Value="{DynamicResource GlassSolidBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource GlassControlHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        </Style>
+        <Style Selector="Button.tab:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TintBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        </Style>
+
+        <!-- Search -->
+        <Style Selector="Border.search">
+            <Setter Property="Background" Value="{DynamicResource GlassControlBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18"/>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.search:pointerover">
+            <Setter Property="Background" Value="{DynamicResource GlassControlHoverBrush}"/>
+        </Style>
+        <Style Selector="Border.search:focus-within">
+            <Setter Property="Background" Value="{DynamicResource GlassSolidBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        </Style>
+        <Style Selector="Border.search:focus-within Path.icon">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+        </Style>
+        <Style Selector="TextBox.bare">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource InkBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBox.bare:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        </Style>
+        <Style Selector="TextBox.bare:focus">
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        </Style>
+        <Style Selector="TextBox.bare /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="TextBox.bare:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style Selector="TextBox.bare:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+
+        <!-- Status filter chips -->
+        <Style Selector="ListBox.chips">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem">
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Background" Value="{DynamicResource GlassControlBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="RenderTransform" Value="none"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18"/>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18"/>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.18"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem:pointerover">
+            <Setter Property="RenderTransform" Value="translateY(-1px)"/>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource GlassControlHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+        </Style>
+        <Style Selector="ListBox.chips ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+        </Style>
+
+        <!-- Order rows: fade in, tint on hover -->
+        <Style Selector="Border.row">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.14"/>
+                </Transitions>
+            </Setter>
+            <Style.Animations>
+                <Animation Duration="0:0:0.28" Easing="CubicEaseOut" FillMode="Backward">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.row:pointerover">
+            <Setter Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+        </Style>
+
+        <!-- Top menu rows: tint on hover -->
+        <Style Selector="Border.item">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.14"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.item:pointerover">
+            <Setter Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+        </Style>
+
+        <!-- Chart bars: animate height, brighten on hover -->
+        <Style Selector="Border.bar">
+            <Setter Property="Background" Value="{DynamicResource BarBrush}"/>
+            <Setter Property="CornerRadius" Value="4,4,0,0"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Height" Duration="0:0:0.36" Easing="CubicEaseOut"/>
+                    <BrushTransition Property="Background" Duration="0:0:0.14"/>
+                </Transitions>
+            </Setter>
+            <Style.Animations>
+                <Animation Duration="0:0:0.36" Easing="CubicEaseOut" FillMode="Backward">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.bar:pointerover">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+        </Style>
+
+        <!-- Alerts panel: fades and slides in instead of popping -->
+        <Style Selector="Border.alerts">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="IsEnabled" Value="False"/>
+            <Setter Property="RenderTransform" Value="translateY(-8px)"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.alerts.open">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="IsEnabled" Value="True"/>
+            <Setter Property="RenderTransform" Value="none"/>
+        </Style>
+        <Style Selector="Border.alerts Button:disabled">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <!-- Colour backdrop: gives the glass something to sit on -->
+        <Grid IsHitTestVisible="False">
+            <Ellipse Width="620" Height="620" Fill="#472D5BE3" Effect="blur(120)"
+                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-240,-160,0"/>
+            <Ellipse Width="560" Height="560" Fill="#40885CF0" Effect="blur(120)"
+                     HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-200,0,0,-220"/>
+            <Ellipse Width="460" Height="460" Fill="#3328B4B0" Effect="blur(120)"
+                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,80,-200"/>
+        </Grid>
+
+        <Grid RowDefinitions="Auto,*">
+
+            <!-- Top bar -->
+            <Border Grid.Row="0" Classes="glass" Height="64" Margin="24,16,24,0" Padding="12,0">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="Root &amp; Reed"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Margin="12,0,24,0"/>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Button Classes="tab active"
+                                AutomationProperties.Name="Overview"
+                                Command="{Binding SelectNavigationCommand}"
+                                CommandParameter="Overview">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icon" Data="{StaticResource IconOverview}"/></Canvas></Viewbox>
+                                <TextBlock Text="Overview"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="tab"
+                                AutomationProperties.Name="Orders"
+                                Command="{Binding SelectNavigationCommand}"
+                                CommandParameter="Orders">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icon" Data="{StaticResource IconOrders}"/></Canvas></Viewbox>
+                                <TextBlock Text="Orders"/>
+                                <TextBlock Text="12" Classes="secondary"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="tab"
+                                AutomationProperties.Name="Menu"
+                                Command="{Binding SelectNavigationCommand}"
+                                CommandParameter="Menu">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icon" Data="{StaticResource IconMenu}"/></Canvas></Viewbox>
+                                <TextBlock Text="Menu"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="tab"
+                                AutomationProperties.Name="Customers"
+                                Command="{Binding SelectNavigationCommand}"
+                                CommandParameter="Customers">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icon" Data="{StaticResource IconCustomers}"/></Canvas></Viewbox>
+                                <TextBlock Text="Customers"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="tab"
+                                AutomationProperties.Name="Analytics"
+                                Command="{Binding SelectNavigationCommand}"
+                                CommandParameter="Analytics">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icon" Data="{StaticResource IconAnalytics}"/></Canvas></Viewbox>
+                                <TextBlock Text="Analytics"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="tab"
+                                AutomationProperties.Name="Settings"
+                                Command="{Binding SelectNavigationCommand}"
+                                CommandParameter="Settings">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icon" Data="{StaticResource IconSettings}"/></Canvas></Viewbox>
+                                <TextBlock Text="Settings"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <Button Grid.Column="3"
+                            Classes="tab"
+                            AutomationProperties.Name="Toggle notifications"
+                            Command="{Binding ToggleNotificationsCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Classes="icon" Data="{StaticResource IconBell}"/></Canvas></Viewbox>
+                            <TextBlock Text="Alerts"/>
+                        </StackPanel>
+                    </Button>
+
+                    <TextBlock Grid.Column="4"
+                               Text="James Davidson"
+                               FontWeight="Medium"
+                               Margin="16,0,12,0"/>
+                </Grid>
+            </Border>
+
+            <!-- Page -->
+            <Grid Grid.Row="1">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="24" Spacing="16">
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Text="Overview" Classes="title"/>
+                                <TextBlock Text="Thursday, 26 November 2026" Classes="secondary"/>
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Classes="primary"
+                                    Command="{Binding CreateOrderCommand}"
+                                    VerticalAlignment="Center">Create order</Button>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,360" ColumnSpacing="16">
+
+                            <!-- Lookup and orders -->
+                            <StackPanel Grid.Column="0" Spacing="16" VerticalAlignment="Top">
+
+                                <Border Classes="glass" Padding="20">
+                                    <StackPanel Spacing="12">
+                                        <Border Classes="search" Height="44" Padding="14,0">
+                                            <Grid ColumnDefinitions="20,*" ColumnSpacing="12">
+                                                <Viewbox Grid.Column="0" Width="20" Height="20">
+                                                    <Canvas Width="24" Height="24"><Path Classes="icon" Data="{StaticResource IconSearch}"/></Canvas>
+                                                </Viewbox>
+                                                <TextBox Grid.Column="1"
+                                                         Classes="bare"
+                                                         Text="{Binding SearchText}"
+                                                         AutomationProperties.Name="Search orders or customers"/>
+                                                <TextBlock Grid.Column="1"
+                                                           Text="Search orders or customers"
+                                                           FontSize="16"
+                                                           Foreground="{DynamicResource InkSecondaryBrush}"
+                                                           IsHitTestVisible="False"
+                                                           IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+                                            </Grid>
+                                        </Border>
+
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <ListBox Grid.Column="0"
+                                                     Classes="chips"
+                                                     AutomationProperties.Name="Filter orders by status"
+                                                     ItemsSource="{Binding StatusOptions}"
+                                                     SelectedItem="{Binding SelectedStatus}">
+                                                <ListBox.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal"/>
+                                                    </ItemsPanelTemplate>
+                                                </ListBox.ItemsPanel>
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}"/>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+
+                                            <Button Grid.Column="1"
+                                                    Classes="secondary"
+                                                    MinHeight="36"
+                                                    Command="{Binding ClearOrderFiltersCommand}">Clear filters</Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Classes="glass">
+                                    <StackPanel Margin="0,0,0,8">
+                                        <StackPanel Spacing="2" Margin="20,16,20,12">
+                                            <TextBlock Text="Recent orders" Classes="section"/>
+                                            <TextBlock Text="Floor and takeout" Classes="secondary"/>
+                                        </StackPanel>
+
+                                        <Border Background="{DynamicResource TintBrush}" CornerRadius="8" Margin="8,0">
+                                            <Grid ColumnDefinitions="4,88,1.2*,1.6*,72,88,120"
+                                                  ColumnSpacing="12"
+                                                  MinHeight="36"
+                                                  Margin="12,0">
+                                                <TextBlock Grid.Column="1" Text="Order" Classes="secondary" FontWeight="SemiBold"/>
+                                                <TextBlock Grid.Column="2" Text="Customer" Classes="secondary" FontWeight="SemiBold"/>
+                                                <TextBlock Grid.Column="3" Text="Items" Classes="secondary" FontWeight="SemiBold"/>
+                                                <TextBlock Grid.Column="4" Text="Time" Classes="secondary" FontWeight="SemiBold"/>
+                                                <TextBlock Grid.Column="5" Text="Total" Classes="secondary" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                                <TextBlock Grid.Column="6" Text="Status" Classes="secondary" FontWeight="SemiBold"/>
+                                            </Grid>
+                                        </Border>
+
+                                        <ItemsControl ItemsSource="{Binding FilteredOrders}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Classes="row"
+                                                            Margin="8,0"
+                                                            BorderBrush="{DynamicResource RuleSoftBrush}"
+                                                            BorderThickness="0,0,0,1">
+                                                        <Grid ColumnDefinitions="4,88,1.2*,1.6*,72,88,120"
+                                                              ColumnSpacing="12"
+                                                              MinHeight="60"
+                                                              Margin="12,0">
+                                                            <Border Grid.Column="0"
+                                                                    Margin="0,12"
+                                                                    CornerRadius="2"
+                                                                    Background="{Binding StatusForeground}"/>
+                                                            <TextBlock Grid.Column="1"
+                                                                       Text="{Binding Number}"
+                                                                       FontSize="15"
+                                                                       FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Grid.Column="2"
+                                                                       Text="{Binding Customer}"
+                                                                       FontWeight="Medium"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Grid.Column="3"
+                                                                       Text="{Binding Items}"
+                                                                       Classes="secondary"
+                                                                       TextWrapping="Wrap"
+                                                                       MaxLines="2"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Grid.Column="4"
+                                                                       Text="{Binding Time}"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Grid.Column="5"
+                                                                       Text="{Binding Total}"
+                                                                       FontSize="15"
+                                                                       FontWeight="SemiBold"
+                                                                       HorizontalAlignment="Right"/>
+                                                            <Border Grid.Column="6"
+                                                                    Background="{Binding StatusBackground}"
+                                                                    CornerRadius="8"
+                                                                    Padding="10,4"
+                                                                    HorizontalAlignment="Left"
+                                                                    VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Status}"
+                                                                           FontSize="13"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{Binding StatusForeground}"
+                                                                           TextTrimming="CharacterEllipsis"/>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <StackPanel Spacing="4"
+                                                    Margin="20,24"
+                                                    IsVisible="{Binding HasNoFilteredOrders}">
+                                            <TextBlock Text="No matching orders" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding OrdersEmptyMessage}" Classes="secondary"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Reference column -->
+                            <StackPanel Grid.Column="1" Spacing="16" VerticalAlignment="Top">
+
+                                <Border Classes="glass">
+                                    <Grid ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="20,16" Spacing="4">
+                                            <TextBlock Text="Net sales" Classes="secondary"/>
+                                            <TextBlock Text="{Binding RevenueValue}" Classes="figure" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding RevenueChange}" Classes="delta"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="20,16" Spacing="4">
+                                            <TextBlock Text="Orders" Classes="secondary"/>
+                                            <TextBlock Text="{Binding OrdersValue}" Classes="figure" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="+8.2%" Classes="delta"/>
+                                        </StackPanel>
+                                        <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Width="1" Margin="0,16" Background="{DynamicResource RuleSoftBrush}"/>
+                                        <Border Grid.Row="1" Grid.ColumnSpan="3" Height="1" Margin="16,0" Background="{DynamicResource RuleSoftBrush}" VerticalAlignment="Top"/>
+                                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="20,16" Spacing="4">
+                                            <TextBlock Text="Customers" Classes="secondary"/>
+                                            <TextBlock Text="856" Classes="figure"/>
+                                            <TextBlock Text="+5.4%" Classes="delta"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="20,16" Spacing="4">
+                                            <TextBlock Text="Average check" Classes="secondary"/>
+                                            <TextBlock Text="$36.90" Classes="figure"/>
+                                            <TextBlock Text="+2.1%" Classes="delta"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <Border Classes="glass" Padding="20">
+                                    <Grid RowDefinitions="Auto,Auto,160,Auto">
+                                        <StackPanel Grid.Row="0" Spacing="12">
+                                            <TextBlock Text="Sales" Classes="section"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <Button Classes="period" Command="{Binding SelectPeriodCommand}" CommandParameter="Today">Day</Button>
+                                                <Button Classes="period" Command="{Binding SelectPeriodCommand}" CommandParameter="Week">Week</Button>
+                                                <Button Classes="period" Command="{Binding SelectPeriodCommand}" CommandParameter="Month">Month</Button>
+                                                <Button Classes="period" Command="{Binding SelectPeriodCommand}" CommandParameter="Year">Year</Button>
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,16,0,12">
+                                            <TextBlock Text="{Binding RevenueValue}" Classes="figure"/>
+                                            <TextBlock Text="{Binding RevenueChange}" Classes="delta" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                                        </StackPanel>
+
+                                        <Grid Grid.Row="2" ColumnDefinitions="36,*" ColumnSpacing="8">
+                                            <Grid Grid.Column="0" RowDefinitions="*,*,*,*">
+                                                <TextBlock Grid.Row="0" Text="$4k" Classes="secondary" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                                                <TextBlock Grid.Row="1" Text="$3k" Classes="secondary" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                                                <TextBlock Grid.Row="2" Text="$2k" Classes="secondary" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                                                <TextBlock Grid.Row="3" Text="$1k" Classes="secondary" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                                            </Grid>
+                                            <Grid Grid.Column="1" RowDefinitions="*,*,*,*">
+                                                <Border Grid.Row="0" BorderBrush="{DynamicResource RuleSoftBrush}" BorderThickness="0,1,0,0"/>
+                                                <Border Grid.Row="1" BorderBrush="{DynamicResource RuleSoftBrush}" BorderThickness="0,1,0,0"/>
+                                                <Border Grid.Row="2" BorderBrush="{DynamicResource RuleSoftBrush}" BorderThickness="0,1,0,0"/>
+                                                <Border Grid.Row="3" BorderBrush="{DynamicResource RuleBrush}" BorderThickness="0,1,0,1"/>
+                                                <ItemsControl Grid.Row="0" Grid.RowSpan="4" ItemsSource="{Binding RevenueBars}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <UniformGrid Rows="1" Columns="12"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Classes="bar"
+                                                                    Width="12"
+                                                                    MaxHeight="144"
+                                                                    Height="{Binding Height}"
+                                                                    VerticalAlignment="Bottom"
+                                                                    HorizontalAlignment="Center"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Grid>
+                                        </Grid>
+
+                                        <ItemsControl Grid.Row="3" ItemsSource="{Binding RevenueBars}" Margin="44,8,0,0">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Rows="1" Columns="12"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}"
+                                                               Classes="secondary"
+                                                               FontSize="12"
+                                                               HorizontalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Grid>
+                                </Border>
+
+                                <Border Classes="glass" Padding="12,16,12,8">
+                                    <StackPanel>
+                                        <StackPanel Spacing="2" Margin="8,0,8,8">
+                                            <TextBlock Text="Top menu items" Classes="section"/>
+                                            <TextBlock Text="Best performers this week" Classes="secondary"/>
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{Binding PopularItems}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Classes="item"
+                                                            BorderBrush="{DynamicResource RuleSoftBrush}"
+                                                            BorderThickness="0,1,0,0"
+                                                            Padding="8,12">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                                <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding Orders}" Classes="secondary" TextTrimming="CharacterEllipsis"/>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Revenue}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Alerts panel -->
+                <Border Classes="glass alerts"
+                        Classes.open="{Binding AreNotificationsVisible}"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Width="340"
+                        Margin="0,8,24,0"
+                        Padding="16">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Text="Alerts" Classes="section"/>
+                            <Button Grid.Column="1"
+                                    Classes="secondary"
+                                    MinHeight="32"
+                                    Command="{Binding ToggleNotificationsCommand}">Close</Button>
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource RuleSoftBrush}"/>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="New order received" FontWeight="SemiBold"/>
+                            <TextBlock Text="Order #1049 is waiting for confirmation." Classes="secondary" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Border Height="1" Background="{DynamicResource RuleSoftBrush}"/>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="Low stock" FontWeight="SemiBold"/>
+                            <TextBlock Text="Two menu ingredients are running low." Classes="secondary" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
