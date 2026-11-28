@@ -137,13 +137,18 @@ public class InventoryService : IInventoryService
             _ = checked(ingredient.StockBalance.Quantity + totalBaseQuantity);
             _ = checked(ingredient.StockBalance.InventoryValue + totalInventoryValue);
 
-            foreach (var line in preparedLines)
+            foreach (var group in preparedLines.GroupBy(x => x.Unit.Id))
             {
-                _ = checked(
-                    line.Unit.StockBalance!.Quantity + line.RemainingQuantity);
+                var unit = group.First().Unit;
 
-                _ = checked(
-                    line.Unit.StockBalance.InventoryValue + line.RemainingValue);
+                var totalQuantity = group.Aggregate(
+                    0L, (total, line) => checked(total + line.RemainingQuantity));
+
+                var totalValue = group.Aggregate(
+                    0L, (total, line) => checked(total + line.RemainingValue));
+
+                _ = checked(unit.StockBalance!.Quantity + totalQuantity);
+                _ = checked(unit.StockBalance.InventoryValue + totalValue);
             }
         }
         catch (OverflowException)
@@ -309,13 +314,18 @@ public class InventoryService : IInventoryService
             _ = checked(ingredient.StockBalance.Quantity + totalBaseQuantity);
             _ = checked(ingredient.StockBalance.InventoryValue + totalInventoryValue);
 
-            foreach (var line in preparedLines)
+            foreach (var group in preparedLines.GroupBy(x => x.Unit.Id))
             {
-                _ = checked(
-                    line.Unit.StockBalance!.Quantity + line.TotalQuantity);
+                var unit = group.First().Unit;
 
-                _ = checked(
-                    line.Unit.StockBalance.InventoryValue + line.TotalValue);
+                var totalQuantity = group.Aggregate(
+                    0L, (total, line) => checked(total + line.TotalQuantity));
+
+                var totalValue = group.Aggregate(
+                    0L, (total, line) => checked(total + line.TotalValue));
+
+                _ = checked(unit.StockBalance!.Quantity + totalQuantity);
+                _ = checked(unit.StockBalance.InventoryValue + totalValue);
             }
         }
         catch (OverflowException)
@@ -639,7 +649,7 @@ public class InventoryService : IInventoryService
         long newUnitQuantity;
         long newUnassignedQuantity;
         long newBaseQuantity;
-        long removalValue;
+        long removalValue = 0;
         long? unitQuantityDelta;
         long? conversionFactorSnapshot;
 
@@ -652,11 +662,6 @@ public class InventoryService : IInventoryService
 
             newBaseQuantity = checked(
                 ingredient.StockBalance.Quantity - scaledBaseQuantity);
-
-            removalValue = CalculateRemovalValue(
-                unit.StockBalance.InventoryValue,
-                unit.StockBalance.Quantity,
-                scaledBaseQuantity);
 
             if (unit.IsPackaging)
             {
@@ -717,11 +722,28 @@ public class InventoryService : IInventoryService
                 $"The requested {operationName} exceeds the supported quantity range.");
         }
 
+        // Package-first valuation:
+        // each consumed package gives up its own proportional value
+        // (the last bit of a package takes its entire remaining value).
+        // Quantity not covered by any package (shortage / unassigned) has no value.
+        var packageValueAllocations = new Dictionary<long, long>();
+
         long newUnitInventoryValue;
         long newInventoryValue;
 
         try
         {
+            foreach (var allocation in packageAllocations)
+            {
+                var packageValue = CalculateRemovalValue(
+                    allocation.Package.RemainingValue,
+                    allocation.Package.RemainingQuantity,
+                    allocation.Quantity);
+
+                packageValueAllocations[allocation.Package.Id] = packageValue;
+                removalValue = checked(removalValue + packageValue);
+            }
+
             newUnitInventoryValue = checked(
                 unit.StockBalance.InventoryValue - removalValue);
 
@@ -733,28 +755,6 @@ public class InventoryService : IInventoryService
             return Result.Failure(
                 "The inventory value exceeds the supported range.");
         }
-
-        // Allocate only the package-consumed share of the unit valuation.
-        // Any remaining share belongs to UnassignedQuantity.
-        var packageAllocatedQuantity = packageAllocations.Aggregate(
-            Int128.Zero,
-            (total, allocation) => total + allocation.Quantity);
-
-        // Only the portion covered by the unit's positive stock carries value.
-        // Packages are consumed before unassigned stock, so calculate their
-        // share against covered quantity, not the full requested quantity.
-        var coveredQuantity = Math.Min(
-            scaledBaseQuantity,
-            Math.Max(0, unit.StockBalance.Quantity));
-
-        var packageRemovalValue = CalculateRemovalValue(
-            removalValue,
-            coveredQuantity,
-            Math.Min((long)packageAllocatedQuantity, coveredQuantity));
-
-        var packageValueAllocations = AllocatePackageValues(
-            packageAllocations,
-            packageRemovalValue);
 
         var transaction = new InventoryTransaction
         {
@@ -807,62 +807,6 @@ public class InventoryService : IInventoryService
 
         return Result.Success(
             $"Ingredient {operationName} recorded successfully.");
-    }
-
-    private static Dictionary<long, long> AllocatePackageValues(
-        List<(StockPackage Package, long Quantity)> allocations,
-        long totalValue)
-    {
-        var result = new Dictionary<long, long>();
-
-        if (totalValue <= 0 || allocations.Count == 0)
-            return result;
-
-        var totalAllocatedQuantity = allocations.Aggregate(
-            Int128.Zero,
-            (total, allocation) => total + allocation.Quantity);
-        if (totalAllocatedQuantity <= 0)
-            return result;
-
-        long remainingValue = totalValue;
-
-        // Proportional allocation, capped by each package's remaining value.
-        for (var i = 0; i < allocations.Count; i++)
-        {
-            var (package, quantity) = allocations[i];
-
-            var proposed = i == allocations.Count - 1
-                ? remainingValue
-                : (long)(((Int128)totalValue * quantity) / totalAllocatedQuantity);
-
-            var allocatedValue = Math.Min(
-                Math.Max(0, proposed),
-                package.RemainingValue);
-
-            if (allocatedValue > 0)
-                result[package.Id] = allocatedValue;
-
-            remainingValue -= allocatedValue;
-        }
-
-        // Redistribute any amount left because an earlier package hit its cap.
-        foreach (var (package, _) in allocations)
-        {
-            if (remainingValue == 0)
-                break;
-
-            var alreadyAllocated = result.GetValueOrDefault(package.Id);
-            var available = package.RemainingValue - alreadyAllocated;
-            var extra = Math.Min(available, remainingValue);
-
-            if (extra <= 0)
-                continue;
-
-            result[package.Id] = alreadyAllocated + extra;
-            remainingValue -= extra;
-        }
-
-        return result;
     }
 
     private static long CalculateProportionalValue(
