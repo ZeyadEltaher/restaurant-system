@@ -505,8 +505,6 @@
                                             <TextBlock Text="{Binding IsPackaging,
                                                        StringFormat='Packaging: {0}'}"/>
 
-                                            <TextBlock Text="{Binding StockQuantityDisplay,
-                                                       StringFormat='Stock: {0}'}"/>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
