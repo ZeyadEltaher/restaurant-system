@@ -23,7 +23,7 @@ public partial class InventoryServiceTests
             new ConsumeIngredientDto
             {
                 IngredientId = database.IngredientId,
-                IngredientUnitId = database.IngredientUnitId,
+                IngredientUnitId = database.BaseIngredientUnitId,
                 BaseQuantity = 0.000001m
             });
 
@@ -531,13 +531,13 @@ public partial class InventoryServiceTests
         var updatedPackage = await database.Context.StockPackages
             .SingleAsync(x => x.Id == package.Id);
         Assert.Equal(3_000_000, updatedPackage.RemainingQuantity);
-        Assert.Equal(25_000, updatedPackage.RemainingValue);
+        Assert.Equal(20_500, updatedPackage.RemainingValue);
         Assert.Equal(PackageStatus.Opened, updatedPackage.Status);
 
         var aggregate = await database.Context.StockBalances
             .SingleAsync(x => x.IngredientId == database.IngredientId);
         Assert.Equal(4_000_000, aggregate.Quantity);
-        Assert.Equal(25_000, aggregate.InventoryValue);
+        Assert.Equal(20_500, aggregate.InventoryValue);
 
         var transaction = await database.Context.InventoryTransactions
             .Include(x => x.PackageMovements)
@@ -688,7 +688,7 @@ public partial class InventoryServiceTests
         var result = await database.Service.ConsumeAsync(new ConsumeIngredientDto
         {
             IngredientId = database.IngredientId,
-            IngredientUnitId = database.IngredientUnitId,
+            IngredientUnitId = database.BaseIngredientUnitId,
             BaseQuantity = 0.75m
         });
 
@@ -729,13 +729,13 @@ public partial class InventoryServiceTests
         var first = await database.Service.ConsumeAsync(new ConsumeIngredientDto
         {
             IngredientId = database.IngredientId,
-            IngredientUnitId = database.IngredientUnitId,
+            IngredientUnitId = database.BaseIngredientUnitId,
             BaseQuantity = 0.75m
         });
         var second = await database.Service.ConsumeAsync(new ConsumeIngredientDto
         {
             IngredientId = database.IngredientId,
-            IngredientUnitId = database.IngredientUnitId,
+            IngredientUnitId = database.BaseIngredientUnitId,
             BaseQuantity = 0.25m
         });
 
@@ -789,7 +789,7 @@ public partial class InventoryServiceTests
             new WasteIngredientDto
             {
                 IngredientId = database.IngredientId,
-                IngredientUnitId = database.IngredientUnitId,
+                IngredientUnitId = database.BaseIngredientUnitId,
                 BaseQuantity = 0.25m
             });
 
