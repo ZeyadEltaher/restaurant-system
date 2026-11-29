@@ -70,6 +70,7 @@ public sealed class InventoryViewModel : ViewModelBase
 
     public ObservableCollection<IngredientListDto> Ingredients { get; } = [];
     public ObservableCollection<IngredientUnitDto> IngredientUnits { get; } = [];
+    public ObservableCollection<IngredientUnitDto> MeasurementUnits { get; } = [];
     public ObservableCollection<IngredientUnitDto> PackagingUnits { get; } = [];
     public ObservableCollection<OpeningStockLineViewModel> OpeningStockLines { get; } = [];
     public ObservableCollection<PurchaseStockLineViewModel> PurchaseStockLines { get; } = [];
@@ -190,6 +191,7 @@ public sealed class InventoryViewModel : ViewModelBase
             ShortageWarningMessage = null;
             OnPropertyChanged(nameof(HasShortageWarning));
             IngredientUnits.Clear();
+            MeasurementUnits.Clear();
             PackagingUnits.Clear();
             OpeningStockLines.Clear();
             PurchaseStockLines.Clear();
@@ -315,6 +317,10 @@ public sealed class InventoryViewModel : ViewModelBase
                             ReturnablePackages.Add(package);
                         }
                     }
+                }
+                else
+                {
+                    MeasurementUnits.Add(unit);
                 }
             }
 
