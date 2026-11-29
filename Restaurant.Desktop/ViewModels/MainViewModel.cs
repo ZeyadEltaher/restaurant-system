@@ -53,6 +53,10 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         Inventory.ChangeStockSourceRequested += (_, _) => SelectedTabIndex = 0;
         Ingredients.CurrentStockSourceChanged += async (_, _) =>
             await Inventory.RefreshSelectedIngredientAsync();
+        Ingredients.IngredientDetailsChanged += async (_, _) =>
+            await Inventory.RefreshSelectedIngredientAsync();
+        Inventory.InventoryDataChanged += async (_, _) =>
+            await Ingredients.RefreshSelectedIngredientAsync();
 
         Inventory.PropertyChanged += (_, args) =>
         {
