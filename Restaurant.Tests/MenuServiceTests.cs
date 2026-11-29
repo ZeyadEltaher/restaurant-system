@@ -4,6 +4,7 @@ using Restaurant.BLL.DTOs;
 using Restaurant.BLL.Services.Implementations;
 using Restaurant.DAL.Context;
 using Restaurant.DAL.Entities;
+using Restaurant.DAL.Repositories.Implementations;
 
 namespace Restaurant.Tests;
 
@@ -171,6 +172,123 @@ public class MenuServiceTests
         var listed = (await service.GetMenuAsync()).Data!.Single();
         Assert.Equal(1_000m, listed.RecipeCostMinorUnits);
         Assert.Equal(500m, listed.CostPerServingMinorUnits);
+    }
+
+    [Fact]
+    public async Task PurchasePackagingUnit_ShouldFeedCorrectBaseQuantityIntoRecipeCost()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+
+        var baseUnit = await db.Units.SingleAsync(x => x.Id == 2);
+        var ingredient = new Ingredient
+        {
+            Name = "Beef",
+            BaseUnit = baseUnit,
+            CreatedAtUtc = DateTime.UtcNow,
+            StockBalance = new StockBalance
+            {
+                Quantity = 0,
+                InventoryValue = 0,
+                UpdatedAtUtc = DateTime.UtcNow
+            }
+        };
+        var measurementUnit = new IngredientUnit
+        {
+            Ingredient = ingredient,
+            Unit = baseUnit,
+            IsPackaging = false,
+            ConversionFactor = InventoryPrecision.QuantityScale,
+            StockBalance = new IngredientStockBalance
+            {
+                Quantity = 0,
+                UnassignedQuantity = 0,
+                InventoryValue = 0,
+                UpdatedAtUtc = DateTime.UtcNow
+            }
+        };
+        var packagingUnit = new Unit
+        {
+            Name = "Half-kilogram bag",
+            Symbol = "bag",
+            IsSystem = false
+        };
+        var ingredientPackagingUnit = new IngredientUnit
+        {
+            Ingredient = ingredient,
+            Unit = packagingUnit,
+            IsPackaging = true,
+            ConversionFactor = 500_000_000,
+            StockBalance = new IngredientStockBalance
+            {
+                Quantity = 0,
+                UnassignedQuantity = 0,
+                InventoryValue = 0,
+                UpdatedAtUtc = DateTime.UtcNow
+            }
+        };
+        ingredient.Units.Add(measurementUnit);
+        ingredient.Units.Add(ingredientPackagingUnit);
+        db.Ingredients.Add(ingredient);
+        await db.SaveChangesAsync();
+
+        var inventory = new InventoryService(new UnitOfWork(db));
+        var purchase = await inventory.PurchaseAsync(new PurchaseStockDto
+        {
+            IngredientId = ingredient.Id,
+            Lines =
+            [
+                new PurchaseStockLineDto
+                {
+                    IngredientUnitId = ingredientPackagingUnit.Id,
+                    PackageCount = 1,
+                    TotalValue = 250m
+                }
+            ]
+        });
+
+        Assert.True(purchase.IsSuccess);
+        Assert.Equal(500_000_000, ingredient.StockBalance!.Quantity);
+        Assert.Equal(25_000, ingredient.StockBalance.InventoryValue);
+
+        var package = await db.StockPackages.SingleAsync();
+        Assert.Equal(500_000_000, package.OriginalQuantity);
+        Assert.Equal(500_000_000, package.RemainingQuantity);
+        Assert.Equal(25_000, package.OriginalValue);
+        Assert.Equal(25_000, package.RemainingValue);
+
+        var menu = new MenuService(db);
+        var item = await menu.SaveMenuItemAsync(new SaveMenuItemDto
+        {
+            Name = "Beef plate",
+            PriceMinorUnits = 12_000
+        });
+        Assert.True(item.IsSuccess);
+
+        var recipe = await menu.SaveRecipeAsync(new SaveRecipeDto
+        {
+            MenuItemId = item.Data!.Id,
+            YieldServings = 1,
+            Ingredients =
+            [
+                new RecipeIngredientInputDto
+                {
+                    IngredientId = ingredient.Id,
+                    IngredientUnitId = measurementUnit.Id,
+                    QuantityScaled = 100_000_000
+                }
+            ]
+        });
+        Assert.True(recipe.IsSuccess);
+
+        var menuItem = (await menu.GetMenuAsync()).Data!.Single();
+        Assert.Equal(5_000m, menuItem.RecipeCostMinorUnits);
+        Assert.Equal(5_000m, menuItem.CostPerServingMinorUnits);
     }
 
     [Fact]
