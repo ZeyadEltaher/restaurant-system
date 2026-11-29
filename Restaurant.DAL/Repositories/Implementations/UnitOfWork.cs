@@ -24,6 +24,13 @@ public class UnitOfWork : IUnitOfWork
 
     public async Task<int> SaveChangesAsync()
     {
-        return await _context.SaveChangesAsync();
+        try
+        {
+            return await _context.SaveChangesAsync();
+        }
+        finally
+        {
+            _context.ChangeTracker.Clear();
+        }
     }
 }

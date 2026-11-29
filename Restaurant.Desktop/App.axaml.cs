@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Microsoft.Extensions.DependencyInjection;
+using Restaurant.Desktop.Infrastructure;
 using Restaurant.Desktop.ViewModels;
 using Restaurant.Desktop.Views;
 
@@ -8,6 +10,9 @@ namespace Restaurant.Desktop;
 
 public partial class App : Application
 {
+    private ServiceProvider? _serviceProvider;
+    private IServiceScope? _appScope;
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -17,9 +22,36 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
+            var services = new ServiceCollection();
+
+            services.AddRestaurantServices();
+            services.AddTransient<MainViewModel>();
+
+            _serviceProvider = services.BuildServiceProvider();
+            _appScope = _serviceProvider.CreateScope();
+
+            var mainViewModel = _appScope.ServiceProvider
+                .GetRequiredService<MainViewModel>();
+
+            var mainWindow = new MainWindow
             {
-                DataContext = new MainViewModel(),
+                DataContext = mainViewModel
+            };
+
+            mainWindow.Opened += async (_, _) =>
+            {
+                await mainViewModel.Ingredients.LoadAsync();
+                await mainViewModel.Units.LoadAsync();
+                await mainViewModel.Inventory.LoadAsync();
+            };
+
+            desktop.MainWindow = mainWindow;
+
+            desktop.Exit += (_, _) =>
+            {
+                mainViewModel.Dispose();
+                _appScope.Dispose();
+                _serviceProvider.Dispose();
             };
         }
 

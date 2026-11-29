@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Restaurant.BLL\Restaurant.BLL.csproj" />
     <ProjectReference Include="..\Restaurant.DAL\Restaurant.DAL.csproj" />
+    <ProjectReference Include="..\Restaurant.Desktop\Restaurant.Desktop.csproj" />
   </ItemGroup>
 
 </Project>

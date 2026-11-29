@@ -480,3 +480,27 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local databases and backups
+*.db
+*.db-shm
+*.db-wal
+*.bak
+*.log
+
+# Secrets and certificates
+.env
+.env.*
+*.pfx
+*.pem
+secrets/
+
+# Build output
+bin/
+obj/
+.vs/
+.idea/
+
+# Local audit and temporary scripts
+codebase-audit.txt
+implement-inventory.sh

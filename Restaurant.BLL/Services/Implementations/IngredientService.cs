@@ -107,8 +107,87 @@ public class IngredientService : IIngredientService
                 "Ingredient was not found.");
 
         var result = IngredientMapper.ToDetailsDto(ingredient);
+        result.HasOpeningStock =
+            await _unitOfWork.Ingredients.HasOpeningStockAsync(id);
 
         return Result<IngredientDetailsDto>.Success(result);
+    }
+
+    public async Task<Result<SetCurrentStockPackageResultDto>>
+        SetCurrentStockPackageAsync(SetCurrentStockPackageDto dto)
+    {
+        if (dto.IngredientId <= 0)
+            return Result<SetCurrentStockPackageResultDto>.Failure(
+                "Invalid ingredient ID.");
+
+        if (dto.StockPackageId <= 0)
+            return Result<SetCurrentStockPackageResultDto>.Failure(
+                "Invalid stock package ID.");
+
+        var ingredient = await _unitOfWork.Inventory
+            .GetForInventoryUpdateAsync(dto.IngredientId);
+
+        if (ingredient is null)
+            return Result<SetCurrentStockPackageResultDto>.Failure(
+                "Ingredient was not found.");
+
+        if (!ingredient.IsActive)
+            return Result<SetCurrentStockPackageResultDto>.Failure(
+                "Cannot change the stock source of an inactive ingredient.");
+
+        var selectedUnit = ingredient.Units.FirstOrDefault(unit =>
+            unit.IsPackaging &&
+            unit.Packages.Any(package =>
+                package.Id == dto.StockPackageId));
+
+        if (selectedUnit is null)
+            return Result<SetCurrentStockPackageResultDto>.Failure(
+                "The selected package does not belong to this ingredient's packaging units.");
+
+        var selectedPackage = selectedUnit.Packages.First(
+            package => package.Id == dto.StockPackageId);
+
+        if (selectedPackage.Status == PackageStatus.Returned)
+            return Result<SetCurrentStockPackageResultDto>.Failure(
+                "A returned package cannot be selected as the current stock source.");
+
+        ingredient.CurrentStockPackageId = selectedPackage.Id;
+
+        var otherOpenedPackages = ingredient.Units
+            .Where(unit => unit.IsPackaging)
+            .SelectMany(unit => unit.Packages
+                .Where(package =>
+                    package.Id != selectedPackage.Id &&
+                    package.Status == PackageStatus.Opened)
+                .Select(package => new StockPackageDto
+                {
+                    Id = package.Id,
+                    IngredientUnitId = unit.Id,
+                    UnitName = unit.Unit.Name,
+                    UnitSymbol = unit.Unit.Symbol,
+                    RemainingQuantity = package.RemainingQuantity,
+                    RemainingValue = package.RemainingValue,
+                    Status = package.Status,
+                    CreatedAtUtc = package.CreatedAtUtc
+                }))
+            .OrderByDescending(package => package.CreatedAtUtc)
+            .ToList();
+
+        await _unitOfWork.SaveChangesAsync();
+
+        var result = new SetCurrentStockPackageResultDto
+        {
+            CurrentStockPackageId = selectedPackage.Id,
+            OtherOpenedPackages = otherOpenedPackages
+        };
+
+        var message = otherOpenedPackages.Count == 0
+            ? "Current stock source updated successfully."
+            : $"Current stock source updated. There are {otherOpenedPackages.Count} other opened package(s) for this ingredient.";
+
+        return Result<SetCurrentStockPackageResultDto>.Success(
+            result,
+            message);
     }
 
     public async Task<Result> UpdateAsync(UpdateIngredientDto dto)

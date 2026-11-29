@@ -11,4 +11,6 @@ public interface IIngredientService
     Task<Result> UpdateAsync(UpdateIngredientDto dto);
     Task<Result> SetActiveAsync(int id, bool isActive);
     Task<Result> AddUnitAsync(AddIngredientUnitDto dto);
+    Task<Result<SetCurrentStockPackageResultDto>> SetCurrentStockPackageAsync(
+        SetCurrentStockPackageDto dto);
 }

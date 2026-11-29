@@ -59,8 +59,19 @@ public class IngredientRepository : IIngredientRepository
                 .ThenInclude(x => x.Unit)
             .Include(x => x.Units)
                 .ThenInclude(x => x.StockBalance)
+            .Include(x => x.Units)
+                .ThenInclude(x => x.Packages)
+            .Include(x => x.CurrentStockPackage)
             .Include(x => x.StockBalance)
             .FirstOrDefaultAsync(x => x.Id == id);
+    }
+
+    public async Task<bool> HasOpeningStockAsync(int ingredientId)
+    {
+        return await _context.InventoryTransactions
+            .AnyAsync(x =>
+                x.IngredientId == ingredientId &&
+                x.Type == InventoryTransactionType.OpeningStock);
     }
 
     public async Task<bool> ExistsByNameAsync(string name, int? excludedId = null)

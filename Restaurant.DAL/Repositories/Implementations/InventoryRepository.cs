@@ -21,7 +21,10 @@ public class InventoryRepository : IInventoryRepository
             .Include(x => x.Units)
                 .ThenInclude(x => x.StockBalance)
             .Include(x => x.Units)
+                .ThenInclude(x => x.Unit)
+            .Include(x => x.Units)
                 .ThenInclude(x => x.Packages)
+            .Include(x => x.CurrentStockPackage)
             .FirstOrDefaultAsync(x => x.Id == ingredientId);
     }
 

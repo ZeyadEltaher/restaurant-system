@@ -16,15 +16,9 @@ public class StockPackageConfiguration
                 "\"OriginalQuantity\" > 0");
 
             table.HasCheckConstraint(
-                "CK_StockPackages_RemainingQuantity",
-                "\"RemainingQuantity\" >= 0 AND " +
-                "\"RemainingQuantity\" <= \"OriginalQuantity\"");
-
-            table.HasCheckConstraint(
                 "CK_StockPackages_Values",
                 "\"OriginalValue\" >= 0 AND " +
-                "\"RemainingValue\" >= 0 AND " +
-                "\"RemainingValue\" <= \"OriginalValue\"");
+                "\"RemainingValue\" >= 0");
         });
 
         builder.HasKey(x => x.Id);

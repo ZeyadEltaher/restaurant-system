@@ -8,6 +8,11 @@ public class Ingredient
 
     public int BaseUnitId { get; set; }
 
+    // The manually selected package used as the current stock source.
+    public long? CurrentStockPackageId { get; set; }
+
+    public StockPackage? CurrentStockPackage { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public DateTime CreatedAtUtc { get; set; }

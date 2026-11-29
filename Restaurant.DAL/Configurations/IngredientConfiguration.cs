@@ -28,6 +28,11 @@ public class IngredientConfiguration : IEntityTypeConfiguration<Ingredient>
             .HasForeignKey(x => x.BaseUnitId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne(x => x.CurrentStockPackage)
+            .WithMany()
+            .HasForeignKey(x => x.CurrentStockPackageId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(x => x.Name)
             .IsUnique();
 

@@ -32,18 +32,31 @@ public static class IngredientMapper
             CreatedAtUtc = ingredient.CreatedAtUtc,
             StockQuantity = ingredient.StockBalance!.Quantity,
             InventoryValue = ingredient.StockBalance.InventoryValue,
+            CurrentStockPackageId = ingredient.CurrentStockPackageId,
             StockUpdatedAtUtc = ingredient.StockBalance.UpdatedAtUtc,
 
             Units = ingredient.Units
                 .Select(x => new IngredientUnitDto
                 {
+                    IngredientUnitId = x.Id,
                     UnitId = x.UnitId,
                     UnitName = x.Unit.Name,
                     UnitSymbol = x.Unit.Symbol,
                     ConversionFactor = x.ConversionFactor
                         / (decimal)InventoryPrecision.QuantityScale,
                         IsPackaging = x.IsPackaging,
-                    StockQuantity = x.StockBalance!.Quantity
+                    StockQuantity = x.StockBalance!.Quantity,
+                    Packages = x.Packages
+                        .OrderByDescending(p => p.CreatedAtUtc)
+                        .Select(p => new StockPackageDto
+                        {
+                            Id = p.Id,
+                            RemainingQuantity = p.RemainingQuantity,
+                            RemainingValue = p.RemainingValue,
+                            Status = p.Status,
+                            CreatedAtUtc = p.CreatedAtUtc
+                        })
+                        .ToList()
                 })
                 .ToList()
         };

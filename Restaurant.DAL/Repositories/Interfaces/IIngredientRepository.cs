@@ -11,6 +11,7 @@ public interface IIngredientRepository
     Task<Ingredient?> GetForUnitManagementAsync(int id);
     Task<List<Ingredient>> GetAllAsync();
     Task<Ingredient?> GetDetailsByIdAsync(int id);
+    Task<bool> HasOpeningStockAsync(int ingredientId);
 
     Task<bool> ExistsByNameAsync(string name, int? excludedId = null);
 }
