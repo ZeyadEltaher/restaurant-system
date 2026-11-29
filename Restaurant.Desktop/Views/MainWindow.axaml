@@ -925,9 +925,9 @@
                 <DataTemplate>
                   <StackPanel Margin="6" Spacing="3">
                     <TextBlock Text="{Binding Name}" FontWeight="Bold"/>
-                    <TextBlock Text="{Binding PriceMinorUnits, StringFormat='Price: {0} piastres'}"/>
+                    <TextBlock Text="{Binding PriceDisplay}"/>
                     <TextBlock Text="{Binding IsActive, StringFormat='Active: {0}'}" FontSize="12"/>
-                    <TextBlock Text="{Binding CostPerServingMinorUnits, StringFormat='Recipe cost / serving: {0} piastres'}" FontSize="12"/>
+                    <TextBlock Text="{Binding CostPerServingDisplay}" FontSize="12"/>
                   </StackPanel>
                 </DataTemplate>
               </ListBox.ItemTemplate>
