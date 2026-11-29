@@ -52,6 +52,8 @@ public static class IngredientMapper
                         {
                             Id = p.Id,
                             IngredientUnitId = x.Id,
+                            UnitName = x.Unit.Name,
+                            UnitSymbol = x.Unit.Symbol,
                             RemainingQuantity = p.RemainingQuantity,
                             RemainingValue = p.RemainingValue,
                             Status = p.Status,
