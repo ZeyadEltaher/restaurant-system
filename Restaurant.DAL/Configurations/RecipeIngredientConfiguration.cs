@@ -17,8 +17,11 @@ public class RecipeIngredientConfiguration : IEntityTypeConfiguration<RecipeIngr
         builder.Property(x => x.PreparationNote).HasMaxLength(500);
         builder.HasOne(x => x.Recipe).WithMany(x => x.Ingredients)
             .HasForeignKey(x => x.RecipeId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(x => x.IngredientUnit).WithMany()
+            .HasForeignKey(x => x.IngredientUnitId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.Ingredient).WithMany()
             .HasForeignKey(x => x.IngredientId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.RecipeId, x.IngredientId }).IsUnique();
+        builder.HasIndex(x => x.IngredientUnitId);
     }
 }
