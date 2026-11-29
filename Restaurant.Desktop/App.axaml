@@ -85,8 +85,8 @@
             <Setter Property="Background" Value="{DynamicResource GlassBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="BoxShadow" Value="0 4 18 0 #120F1F3D"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="BoxShadow" Value="0 8 32 0 #190F1F3D"/>
         </Style>
 
         <!-- Buttons: 140–180ms transitions, lift and press feedback -->
