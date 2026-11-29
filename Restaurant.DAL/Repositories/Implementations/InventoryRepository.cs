@@ -31,10 +31,12 @@ public class InventoryRepository : IInventoryRepository
 
     public async Task<bool> HasOpeningStockAsync(int ingredientId)
     {
-        return await _context.InventoryTransactions
-            .AnyAsync(x =>
-                x.IngredientId == ingredientId &&
-                x.Type == InventoryTransactionType.OpeningStock);
+        return await _context.Ingredients
+            .AnyAsync(x => x.Id == ingredientId && x.OpeningStockRecorded)
+            || await _context.InventoryTransactions
+                .AnyAsync(x =>
+                    x.IngredientId == ingredientId &&
+                    x.Type == InventoryTransactionType.OpeningStock);
     }
 
     public async Task<List<InventoryTransaction>> GetTransactionsAsync(
