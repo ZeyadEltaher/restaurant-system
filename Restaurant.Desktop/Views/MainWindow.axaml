@@ -943,6 +943,13 @@
                 <Image Source="{Binding Menu.ImagePreview}" IsVisible="{Binding Menu.HasImage}" Height="180" Stretch="UniformToFill"/>
                 <Border Background="#F1EEE6" Height="180" IsVisible="{Binding !Menu.HasImage}" CornerRadius="4">
                   <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+                    <Canvas Width="150" Height="105">
+                      <Ellipse Canvas.Left="8" Canvas.Top="4" Width="134" Height="96" Fill="#FFFFFF" Stroke="#D2C9B7" StrokeThickness="5"/>
+                      <Ellipse Canvas.Left="28" Canvas.Top="18" Width="94" Height="68" Fill="#E7D9B8"/>
+                      <Ellipse Canvas.Left="40" Canvas.Top="28" Width="38" Height="34" Fill="#6D9B62"/>
+                      <Ellipse Canvas.Left="74" Canvas.Top="24" Width="32" Height="34" Fill="#C96D4D"/>
+                      <Ellipse Canvas.Left="62" Canvas.Top="48" Width="36" Height="25" Fill="#E6B95F"/>
+                    </Canvas>
                     <TextBlock Text="Food image placeholder" FontWeight="Bold"/>
                     <TextBlock Text="Choose an image for this menu item" Foreground="Gray"/>
                   </StackPanel>
@@ -1075,7 +1082,7 @@
                       <StackPanel Spacing="2" Margin="0,4">
                         <TextBlock Text="{Binding MenuItemName}" FontWeight="Bold"/>
                         <TextBlock Text="{Binding Quantity, StringFormat='Quantity: {0}'}"/>
-                        <TextBlock Text="{Binding UnitPriceMinorUnitsSnapshot, StringFormat='Unit price: {0} piastres'}"/>
+                        <TextBlock Text="{Binding UnitPriceMinorUnits, StringFormat='Unit price: {0} piastres'}"/>
                         <TextBlock Text="{Binding LineTotalMinorUnits, StringFormat='Line total: {0} piastres'}"/>
                       </StackPanel>
                     </DataTemplate>
