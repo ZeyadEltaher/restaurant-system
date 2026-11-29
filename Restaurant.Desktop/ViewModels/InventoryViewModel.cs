@@ -30,6 +30,7 @@ public sealed class InventoryViewModel : ViewModelBase
     private string? _shortageWarningMessage;
     private string? _pendingShortageAction;
     private StockPackageDto? _selectedReturnPackage;
+    private string _transactionSearchText = string.Empty;
 
     public InventoryViewModel(
         IIngredientService ingredientService,
@@ -78,12 +79,45 @@ public sealed class InventoryViewModel : ViewModelBase
     public ObservableCollection<AdjustmentStockLineViewModel> AdjustmentOutLines { get; } = [];
     public ObservableCollection<StockPackageDto> ReturnablePackages { get; } = [];
     public ObservableCollection<InventoryTransactionDto> Transactions { get; } = [];
+    public ObservableCollection<InventoryTransactionDto> FilteredTransactions { get; } = [];
 
     public StockPackageDto? SelectedReturnPackage
     {
         get => _selectedReturnPackage;
         set => SetProperty(ref _selectedReturnPackage, value);
     }
+
+    public string TransactionSearchText
+    {
+        get => _transactionSearchText;
+        set
+        {
+            if (SetProperty(ref _transactionSearchText, value))
+                ApplyTransactionFilter();
+        }
+    }
+
+    private void ApplyTransactionFilter()
+    {
+        var query = TransactionSearchText.Trim();
+        FilteredTransactions.Clear();
+
+        foreach (var transaction in Transactions)
+        {
+            if (string.IsNullOrWhiteSpace(query) ||
+                transaction.Type.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                transaction.UnitName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                (transaction.Notes?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                transaction.QuantityDisplay.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                transaction.ValueDisplay.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                transaction.PackageDisplay.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                FilteredTransactions.Add(transaction);
+            }
+        }
+    }
+
+
 
     public IAsyncRelayCommand LoadCommand { get; }
     public IRelayCommand AddOpeningStockLineCommand { get; }
@@ -200,6 +234,8 @@ public sealed class InventoryViewModel : ViewModelBase
             AdjustmentOutLines.Clear();
             ReturnablePackages.Clear();
             Transactions.Clear();
+            FilteredTransactions.Clear();
+            TransactionSearchText = string.Empty;
             SelectedReturnPackage = null;
             ConsumeSelectedUnit = null;
             ConsumeQuantity = 0;
@@ -347,6 +383,7 @@ public sealed class InventoryViewModel : ViewModelBase
             {
                 ErrorMessage = history.Message;
             }
+            ApplyTransactionFilter();
 
         }
         catch (Exception ex)
