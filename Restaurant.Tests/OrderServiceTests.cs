@@ -42,7 +42,7 @@ public sealed class OrderServiceTests
         var line = loaded.Data!.Single().Lines.Single();
         Assert.Equal("Burger", line.MenuItemName);
         Assert.Equal(12500, line.UnitPriceMinorUnits);
-        Assert.Equal(25000, loaded.Data.Single().TotalMinorUnits);
+        Assert.Equal(25000, loaded.Data!.Single().TotalMinorUnits);
     }
 
     [Fact]
