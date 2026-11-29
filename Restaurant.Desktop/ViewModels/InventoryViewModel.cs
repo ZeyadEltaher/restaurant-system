@@ -297,6 +297,7 @@ public sealed class InventoryViewModel : ViewModelBase
             SelectedIngredientDetails = result.Data;
 
             IngredientUnits.Clear();
+            MeasurementUnits.Clear();
             PackagingUnits.Clear();
 
             foreach (var unit in result.Data!.Units)
@@ -452,15 +453,15 @@ public sealed class InventoryViewModel : ViewModelBase
             return;
         }
 
-        if (IngredientUnits.Count == 0)
+        if (MeasurementUnits.Count == 0)
         {
-            ErrorMessage = "This ingredient has no configured units.";
+            ErrorMessage = "This ingredient has no measurement units configured.";
             return;
         }
 
         lines.Add(new AdjustmentStockLineViewModel
         {
-            SelectedUnit = IngredientUnits[0]
+            SelectedUnit = MeasurementUnits[0]
         });
     }
 
@@ -640,7 +641,7 @@ public sealed class InventoryViewModel : ViewModelBase
         {
             if (line.SelectedUnit is null ||
                 line.Quantity <= 0 ||
-                !IngredientUnits.Any(unit =>
+                !MeasurementUnits.Any(unit =>
                     unit.IngredientUnitId == line.SelectedUnit.IngredientUnitId))
             {
                 ErrorMessage = "Check the adjustment line values.";
