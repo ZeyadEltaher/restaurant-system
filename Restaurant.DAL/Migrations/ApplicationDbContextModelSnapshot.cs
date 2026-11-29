@@ -37,6 +37,9 @@ namespace Restaurant.DAL.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("OpeningStockRecorded")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -151,7 +154,7 @@ namespace Restaurant.DAL.Migrations
 
                     b.ToTable("InventoryTransactions", null, t =>
                         {
-                            t.HasCheckConstraint("CK_InventoryTransactions_NonZeroChange", "\"Type\" = 1 OR \"QuantityDelta\" <> 0 OR COALESCE(\"UnitQuantityDelta\", 0) <> 0 OR \"InventoryValueDelta\" <> 0");
+                            t.HasCheckConstraint("CK_InventoryTransactions_NonZeroChange", "\"QuantityDelta\" <> 0 OR COALESCE(\"UnitQuantityDelta\", 0) <> 0 OR \"InventoryValueDelta\" <> 0");
 
                             t.HasCheckConstraint("CK_InventoryTransactions_UnitSnapshot", "(\"IngredientUnitId\" IS NULL AND \"UnitQuantityDelta\" IS NULL AND \"ConversionFactorSnapshot\" IS NULL) OR (\"IngredientUnitId\" IS NOT NULL AND ((\"UnitQuantityDelta\" IS NOT NULL AND \"ConversionFactorSnapshot\" > 0) OR (\"UnitQuantityDelta\" IS NULL AND \"ConversionFactorSnapshot\" IS NULL)))");
                         });
