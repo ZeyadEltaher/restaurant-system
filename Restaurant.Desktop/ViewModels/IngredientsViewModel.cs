@@ -461,7 +461,24 @@ public sealed class IngredientsViewModel : ViewModelBase
             }
             else
             {
-                var symbol = unitName.Length <= 20 ? unitName : unitName[..20];
+                var existingSymbols = (unitsResult.Data ?? [])
+                    .Select(x => x.Symbol.Trim())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                var symbolBase = unitName.Length <= 20 ? unitName : unitName[..20];
+                var symbol = symbolBase;
+                var suffix = 2;
+
+                while (existingSymbols.Contains(symbol))
+                {
+                    var suffixText = suffix.ToString();
+                    var prefixLength = Math.Max(1, 20 - suffixText.Length);
+                    symbol = (symbolBase.Length > prefixLength
+                        ? symbolBase[..prefixLength]
+                        : symbolBase) + suffixText;
+                    suffix++;
+                }
+
                 var createUnitResult = await _unitService.CreateAsync(
                     new CreateUnitDto { Name = unitName, Symbol = symbol });
                 if (!createUnitResult.IsSuccess)
