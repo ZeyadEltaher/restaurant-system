@@ -161,10 +161,9 @@ public class InventoryService : IInventoryService
 
         foreach (var line in preparedLines)
         {
-            // Empty packages do not represent available stock.
-            if (line.RemainingQuantity == 0)
-                continue;
-
+            // Persist a zero-delta opening transaction for empty lines so the
+            // one-time opening-stock guard remains effective even when all
+            // entered packages have zero remaining stock.
             var transaction = new InventoryTransaction
             {
                 IngredientId = ingredient.Id,
@@ -178,25 +177,28 @@ public class InventoryService : IInventoryService
                 Notes = notes
             };
 
-            var package = new StockPackage
+            if (line.RemainingQuantity > 0)
             {
-                IngredientUnitId = line.Unit.Id,
-                CreatedFromTransaction = transaction,
-                OriginalQuantity = line.OriginalQuantity,
-                RemainingQuantity = line.RemainingQuantity,
-                OriginalValue = line.OriginalValue,
-                RemainingValue = line.RemainingValue,
-                Status = line.RemainingQuantity == line.OriginalQuantity
-                    ? PackageStatus.Unopened
-                    : PackageStatus.Opened,
-                CreatedAtUtc = now
-            };
+                var package = new StockPackage
+                {
+                    IngredientUnitId = line.Unit.Id,
+                    CreatedFromTransaction = transaction,
+                    OriginalQuantity = line.OriginalQuantity,
+                    RemainingQuantity = line.RemainingQuantity,
+                    OriginalValue = line.OriginalValue,
+                    RemainingValue = line.RemainingValue,
+                    Status = line.RemainingQuantity == line.OriginalQuantity
+                        ? PackageStatus.Unopened
+                        : PackageStatus.Opened,
+                    CreatedAtUtc = now
+                };
 
-            transaction.CreatedPackages.Add(package);
+                transaction.CreatedPackages.Add(package);
 
-            line.Unit.StockBalance!.Quantity += line.RemainingQuantity;
-            line.Unit.StockBalance.InventoryValue += line.RemainingValue;
-            line.Unit.StockBalance.UpdatedAtUtc = now;
+                line.Unit.StockBalance!.Quantity += line.RemainingQuantity;
+                line.Unit.StockBalance.InventoryValue += line.RemainingValue;
+                line.Unit.StockBalance.UpdatedAtUtc = now;
+            }
 
             _unitOfWork.Inventory.AddTransaction(transaction);
         }
