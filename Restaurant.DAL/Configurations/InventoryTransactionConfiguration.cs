@@ -49,6 +49,8 @@ public class InventoryTransactionConfiguration
             .HasPrincipalKey(x => new { x.IngredientId, x.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne<RestaurantOrderLine>().WithMany().HasForeignKey(x => x.OrderLineId).OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(x => new { x.IngredientId, x.CreatedAtUtc });
         builder.HasIndex(x => x.Type);
     }
