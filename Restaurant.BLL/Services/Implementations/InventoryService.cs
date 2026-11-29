@@ -409,149 +409,161 @@ public class InventoryService : IInventoryService
         if (dto.Lines is null || dto.Lines.Count == 0)
             return Result.Failure("At least one adjustment line is required.");
 
-        var notes = string.IsNullOrWhiteSpace(dto.Notes)
-            ? null
-            : dto.Notes.Trim();
-
-        if (notes?.Length > 500)
-            return Result.Failure("Notes cannot exceed 500 characters.");
-
-        if (dto.Lines.Any(x => x.IngredientUnitId <= 0))
-            return Result.Failure("Invalid ingredient unit ID.");
-
-        if (dto.Lines.Any(x => x.Quantity <= 0))
-            return Result.Failure("Adjustment quantity must be greater than zero.");
+        if (dto.Lines.Any(x => x.IngredientUnitId <= 0 || x.Quantity <= 0))
+            return Result.Failure("Every adjustment line requires a valid unit and positive quantity.");
 
         if (dto.Lines.Any(x =>
-                decimal.Round(x.Quantity, 6, MidpointRounding.AwayFromZero)
-                != x.Quantity))
-        {
-            return Result.Failure(
-                "Adjustment quantity cannot have more than 6 decimal places.");
-        }
+                decimal.Round(x.Quantity, 6, MidpointRounding.AwayFromZero) != x.Quantity))
+            return Result.Failure("Adjustment quantity cannot have more than 6 decimal places.");
 
         if (dto.Lines.GroupBy(x => x.IngredientUnitId).Any(x => x.Count() > 1))
             return Result.Failure("Each ingredient unit can appear only once.");
 
-        var ingredient = await _unitOfWork.Inventory
-            .GetForInventoryUpdateAsync(dto.IngredientId);
+        if (transactionType == InventoryTransactionType.AdjustmentIn &&
+            dto.Lines.Any(x => x.ManualValue < 0 ||
+                decimal.Round(x.ManualValue, 2, MidpointRounding.AwayFromZero) != x.ManualValue))
+            return Result.Failure("Adjustment-in value must be non-negative and have at most 2 decimal places.");
 
+        var notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();
+        if (notes?.Length > 500)
+            return Result.Failure("Notes cannot exceed 500 characters.");
+
+        var ingredient = await _unitOfWork.Inventory.GetForInventoryUpdateAsync(dto.IngredientId);
         if (ingredient is null)
             return Result.Failure("Ingredient was not found.");
-
         if (!ingredient.IsActive)
             return Result.Failure("Cannot adjust stock for an inactive ingredient.");
-
         if (ingredient.StockBalance is null)
             return Result.Failure("Ingredient stock balance was not found.");
 
-        var direction = transactionType == InventoryTransactionType.AdjustmentIn
-            ? 1L
-            : -1L;
+        var package = ingredient.CurrentStockPackage;
+        if (package is null || package.Id != ingredient.CurrentStockPackageId)
+            return Result.Failure("Select a Current Stock Source before adjusting stock.");
 
-        var preparedLines =
-            new List<(IngredientUnit Unit, long BaseDelta,
-                long? UnitDelta, long? ConversionFactorSnapshot)>();
+        if (package.Status == PackageStatus.Returned)
+            return Result.Failure("The current stock source was returned. Select another package.");
 
-        long totalBaseDelta = 0;
+        var packageUnit = ingredient.Units.FirstOrDefault(x =>
+            x.Id == package.IngredientUnitId && x.IsPackaging);
+        if (packageUnit?.StockBalance is null)
+            return Result.Failure("The current stock package has no valid packaging-unit balance.");
 
+        var prepared = new List<(IngredientUnit Unit, long BaseQuantity, long UnitQuantity, long ConversionFactor, long Value)>();
         try
         {
             foreach (var line in dto.Lines)
             {
-                var unit = ingredient.Units
-                    .FirstOrDefault(x => x.Id == line.IngredientUnitId);
-
+                var unit = ingredient.Units.FirstOrDefault(x => x.Id == line.IngredientUnitId);
                 if (unit is null)
-                    return Result.Failure(
-                        "A selected unit does not belong to this ingredient.");
+                    return Result.Failure("A selected unit does not belong to this ingredient.");
+                if (unit.IsPackaging)
+                    return Result.Failure("Enter adjustment quantities in a measurement unit, not a package unit.");
 
-                if (unit.StockBalance is null)
-                    return Result.Failure(
-                        "Stock balance for a selected unit was not found.");
-
-                var enteredQuantity = decimal.ToInt64(
-                    line.Quantity * InventoryPrecision.QuantityScale);
-
-                if (enteredQuantity <= 0)
-                    return Result.Failure(
-                        "Adjustment quantity is too small to represent.");
-
-                // Packaging sizes are variable, so their adjustments use Base Unit.
-                var baseQuantity = unit.IsPackaging
-                    ? enteredQuantity
-                    : UnitConversion.ToBaseUnits(
-                        enteredQuantity,
-                        unit.ConversionFactor);
-
+                var unitQuantity = decimal.ToInt64(line.Quantity * InventoryPrecision.QuantityScale);
+                var baseQuantity = UnitConversion.ToBaseUnits(unitQuantity, unit.ConversionFactor);
                 if (baseQuantity <= 0)
-                    return Result.Failure(
-                        "Adjustment quantity is too small to represent in the base unit.");
+                    return Result.Failure("Adjustment quantity is too small to represent in the base unit.");
 
-                var baseDelta = checked(baseQuantity * direction);
-
-                long? unitDelta = unit.IsPackaging
-                    ? null
-                    : checked(enteredQuantity * direction);
-
-                long? conversionFactorSnapshot = unit.IsPackaging
-                    ? null
-                    : unit.ConversionFactor;
-
-                totalBaseDelta = checked(totalBaseDelta + baseDelta);
-
-                _ = checked(unit.StockBalance.Quantity + baseDelta);
-                _ = checked(unit.StockBalance.UnassignedQuantity + baseDelta);
-
-                preparedLines.Add((
-                    unit,
-                    baseDelta,
-                    unitDelta,
-                    conversionFactorSnapshot));
+                var value = transactionType == InventoryTransactionType.AdjustmentIn
+                    ? decimal.ToInt64(line.ManualValue * 100m)
+                    : 0L;
+                prepared.Add((unit, baseQuantity, unitQuantity, unit.ConversionFactor, value));
             }
 
-            _ = checked(ingredient.StockBalance.Quantity + totalBaseDelta);
+            var totalQuantity = prepared.Aggregate(0L, (sum, x) => checked(sum + x.BaseQuantity));
+            var totalValueIn = prepared.Aggregate(0L, (sum, x) => checked(sum + x.Value));
+            var direction = transactionType == InventoryTransactionType.AdjustmentIn ? 1L : -1L;
+            _ = checked(package.RemainingQuantity + direction * totalQuantity);
+            _ = checked(packageUnit.StockBalance.Quantity + direction * totalQuantity);
+            _ = checked(ingredient.StockBalance.Quantity + direction * totalQuantity);
+            _ = checked(package.RemainingValue + totalValueIn);
+            _ = checked(packageUnit.StockBalance.InventoryValue + totalValueIn);
+            _ = checked(ingredient.StockBalance.InventoryValue + totalValueIn);
+
+            if (transactionType == InventoryTransactionType.AdjustmentOut)
+            {
+                var runningQuantity = package.RemainingQuantity;
+                var runningValue = package.RemainingValue;
+                foreach (var line in prepared)
+                {
+                    var positiveQuantity = Math.Max(0L, runningQuantity);
+                    var valuedQuantity = Math.Min(positiveQuantity, line.BaseQuantity);
+                    var value = CalculateRemovalValue(runningValue, positiveQuantity, valuedQuantity);
+                    runningQuantity = checked(runningQuantity - line.BaseQuantity);
+                    runningValue = checked(runningValue - value);
+                }
+            }
         }
         catch (OverflowException)
         {
-            return Result.Failure(
-                "Adjustment quantity exceeds the supported range.");
+            return Result.Failure("Adjustment quantity or value exceeds the supported range.");
         }
 
         var now = DateTime.UtcNow;
+        long quantityDelta = 0;
+        long valueDelta = 0;
+        var runningPackageQuantity = package.RemainingQuantity;
+        var runningPackageValue = package.RemainingValue;
 
-        foreach (var line in preparedLines)
+        foreach (var line in prepared)
         {
-            var balance = line.Unit.StockBalance!;
+            var sign = transactionType == InventoryTransactionType.AdjustmentIn ? 1L : -1L;
+            var lineQuantityDelta = checked(line.BaseQuantity * sign);
+            var lineValueDelta = line.Value;
 
-            // Adjustments are deliberately not assigned to physical packages.
-            balance.Quantity += line.BaseDelta;
-            balance.UnassignedQuantity += line.BaseDelta;
-            balance.UpdatedAtUtc = now;
+            if (transactionType == InventoryTransactionType.AdjustmentOut)
+            {
+                var positiveQuantity = Math.Max(0L, runningPackageQuantity);
+                var valuedQuantity = Math.Min(positiveQuantity, line.BaseQuantity);
+                lineValueDelta = -CalculateRemovalValue(
+                    runningPackageValue, positiveQuantity, valuedQuantity);
+            }
 
-            _unitOfWork.Inventory.AddTransaction(new InventoryTransaction
+            runningPackageQuantity = checked(runningPackageQuantity + lineQuantityDelta);
+            runningPackageValue = checked(runningPackageValue + lineValueDelta);
+            quantityDelta = checked(quantityDelta + lineQuantityDelta);
+            valueDelta = checked(valueDelta + lineValueDelta);
+
+            var transaction = new InventoryTransaction
             {
                 IngredientId = ingredient.Id,
                 IngredientUnitId = line.Unit.Id,
                 Type = transactionType,
-                UnitQuantityDelta = line.UnitDelta,
-                QuantityDelta = line.BaseDelta,
-                ConversionFactorSnapshot = line.ConversionFactorSnapshot,
-                InventoryValueDelta = 0,
+                UnitQuantityDelta = checked(line.UnitQuantity * sign),
+                QuantityDelta = lineQuantityDelta,
+                ConversionFactorSnapshot = line.ConversionFactor,
+                InventoryValueDelta = lineValueDelta,
                 CreatedAtUtc = now,
                 Notes = notes
+            };
+            transaction.PackageMovements.Add(new InventoryTransactionPackage
+            {
+                StockPackage = package,
+                QuantityDelta = lineQuantityDelta,
+                InventoryValueDelta = lineValueDelta
             });
+            _unitOfWork.Inventory.AddTransaction(transaction);
         }
 
-        ingredient.StockBalance.Quantity += totalBaseDelta;
+        package.RemainingQuantity = runningPackageQuantity;
+        package.RemainingValue = runningPackageValue;
+        package.Status = package.RemainingQuantity == 0
+            ? PackageStatus.Empty
+            : PackageStatus.Opened;
+
+        packageUnit.StockBalance.Quantity = checked(packageUnit.StockBalance.Quantity + quantityDelta);
+        packageUnit.StockBalance.InventoryValue = checked(packageUnit.StockBalance.InventoryValue + valueDelta);
+        packageUnit.StockBalance.UpdatedAtUtc = now;
+
+        ingredient.StockBalance.Quantity = checked(ingredient.StockBalance.Quantity + quantityDelta);
+        ingredient.StockBalance.InventoryValue = checked(ingredient.StockBalance.InventoryValue + valueDelta);
         ingredient.StockBalance.UpdatedAtUtc = now;
 
         await _unitOfWork.SaveChangesAsync();
 
-        return Result.Success(
-            transactionType == InventoryTransactionType.AdjustmentIn
-                ? "Stock increased successfully."
-                : "Stock decreased successfully.");
+        return Result.Success(transactionType == InventoryTransactionType.AdjustmentIn
+            ? "Stock increased on the current package successfully."
+            : "Stock decreased from the current package successfully.");
     }
 
     public Task<Result> ConsumeAsync(ConsumeIngredientDto dto)
@@ -586,227 +598,126 @@ public class InventoryService : IInventoryService
     {
         if (ingredientId <= 0)
             return Result.Failure("Invalid ingredient ID.");
-
         if (ingredientUnitId <= 0)
             return Result.Failure("Invalid ingredient unit ID.");
-
         if (baseQuantity <= 0)
             return Result.Failure($"{operationName} quantity must be greater than zero.");
+        if (decimal.Round(baseQuantity, 6, MidpointRounding.AwayFromZero) != baseQuantity)
+            return Result.Failure($"{operationName} quantity cannot have more than 6 decimal places.");
 
-        if (decimal.Round(
-                baseQuantity,
-                6,
-                MidpointRounding.AwayFromZero) != baseQuantity)
-        {
-            return Result.Failure(
-                $"{operationName} quantity cannot have more than 6 decimal places.");
-        }
-
-        var notes = string.IsNullOrWhiteSpace(operationNotes)
-            ? null
-            : operationNotes.Trim();
-
+        var notes = string.IsNullOrWhiteSpace(operationNotes) ? null : operationNotes.Trim();
         if (notes?.Length > 500)
             return Result.Failure("Notes cannot exceed 500 characters.");
 
         long scaledBaseQuantity;
-
         try
         {
-            scaledBaseQuantity = decimal.ToInt64(
-                baseQuantity * InventoryPrecision.QuantityScale);
+            scaledBaseQuantity = decimal.ToInt64(baseQuantity * InventoryPrecision.QuantityScale);
         }
         catch (OverflowException)
         {
             return Result.Failure($"{operationName} quantity is too large.");
         }
 
-        var ingredient = await _unitOfWork.Inventory
-            .GetForInventoryUpdateAsync(ingredientId);
-
+        var ingredient = await _unitOfWork.Inventory.GetForInventoryUpdateAsync(ingredientId);
         if (ingredient is null)
             return Result.Failure("Ingredient was not found.");
-
         if (!ingredient.IsActive)
-            return Result.Failure(
-                $"Cannot record {operationName} for an inactive ingredient.");
-
-        var unit = ingredient.Units
-            .FirstOrDefault(x => x.Id == ingredientUnitId);
-
-        if (unit is null)
-            return Result.Failure(
-                "The selected unit does not belong to this ingredient.");
-
-        if (unit.StockBalance is null)
-            return Result.Failure(
-                "Stock balance for the selected unit was not found.");
-
+            return Result.Failure($"Cannot record {operationName} for an inactive ingredient.");
         if (ingredient.StockBalance is null)
-            return Result.Failure(
-                "Ingredient stock balance was not found.");
+            return Result.Failure("Ingredient stock balance was not found.");
 
-        long newUnitQuantity;
-        long newUnassignedQuantity;
-        long newBaseQuantity;
-        long removalValue = 0;
-        long? unitQuantityDelta;
-        long? conversionFactorSnapshot;
+        var inputUnit = ingredient.Units.FirstOrDefault(x => x.Id == ingredientUnitId);
+        if (inputUnit is null)
+            return Result.Failure("The selected unit does not belong to this ingredient.");
+        if (inputUnit.IsPackaging)
+            return Result.Failure("Enter quantities in a measurement unit. The Current Stock Source selects the physical package.");
 
-        var packageAllocations = new List<(StockPackage Package, long Quantity)>();
+        var package = ingredient.CurrentStockPackage;
+        if (package is null || package.Id != ingredient.CurrentStockPackageId)
+            return Result.Failure("Select a Current Stock Source before recording stock removal.");
+        if (package.Status == PackageStatus.Returned)
+            return Result.Failure("The current stock source was returned. Select another package.");
 
+        var packageUnit = ingredient.Units.FirstOrDefault(x =>
+            x.Id == package.IngredientUnitId && x.IsPackaging);
+        if (packageUnit?.StockBalance is null)
+            return Result.Failure("The current stock package has no valid packaging-unit balance.");
+
+        long unitQuantityDelta;
         try
         {
-            newUnitQuantity = checked(
-                unit.StockBalance.Quantity - scaledBaseQuantity);
-
-            newBaseQuantity = checked(
-                ingredient.StockBalance.Quantity - scaledBaseQuantity);
-
-            if (unit.IsPackaging)
-            {
-                // Opened packages first, then unopened packages.
-                var packages = unit.Packages
-                    .Where(x =>
-                        x.RemainingQuantity > 0 &&
-                        (x.Status == PackageStatus.Opened ||
-                         x.Status == PackageStatus.Unopened))
-                    .OrderBy(x => x.Status == PackageStatus.Opened ? 0 : 1)
-                    .ThenBy(x => x.CreatedAtUtc)
-                    .ThenBy(x => x.Id)
-                    .ToList();
-
-                var remainingToAllocate = scaledBaseQuantity;
-
-                foreach (var package in packages)
-                {
-                    if (remainingToAllocate == 0)
-                        break;
-
-                    var allocatedQuantity = Math.Min(
-                        package.RemainingQuantity,
-                        remainingToAllocate);
-
-                    packageAllocations.Add((package, allocatedQuantity));
-                    remainingToAllocate -= allocatedQuantity;
-                }
-
-                // Any shortage is recorded as negative unassigned stock.
-                newUnassignedQuantity = checked(
-                    unit.StockBalance.UnassignedQuantity - remainingToAllocate);
-            }
-            else
-            {
-                // Measurement units do not have physical packages.
-                newUnassignedQuantity = checked(
-                    unit.StockBalance.UnassignedQuantity - scaledBaseQuantity);
-            }
-
-            if (unit.IsPackaging)
-            {
-                unitQuantityDelta = null;
-                conversionFactorSnapshot = null;
-            }
-            else
-            {
-                unitQuantityDelta = -UnitConversion.FromBaseUnits(
-                    scaledBaseQuantity,
-                    unit.ConversionFactor);
-
-                conversionFactorSnapshot = unit.ConversionFactor;
-            }
+            unitQuantityDelta = -UnitConversion.FromBaseUnits(
+                scaledBaseQuantity, inputUnit.ConversionFactor);
+            _ = checked(package.RemainingQuantity - scaledBaseQuantity);
+            _ = checked(packageUnit.StockBalance.Quantity - scaledBaseQuantity);
+            _ = checked(ingredient.StockBalance.Quantity - scaledBaseQuantity);
         }
         catch (OverflowException)
         {
-            return Result.Failure(
-                $"The requested {operationName} exceeds the supported quantity range.");
+            return Result.Failure($"The requested {operationName} exceeds the supported quantity range.");
         }
 
-        // Package-first valuation:
-        // each consumed package gives up its own proportional value
-        // (the last bit of a package takes its entire remaining value).
-        // Quantity not covered by any package (shortage / unassigned) has no value.
-        var packageValueAllocations = new Dictionary<long, long>();
+        var positivePackageQuantity = Math.Max(0L, package.RemainingQuantity);
+        var valuedQuantity = Math.Min(positivePackageQuantity, scaledBaseQuantity);
+        var removalValue = CalculateRemovalValue(
+            package.RemainingValue, positivePackageQuantity, valuedQuantity);
 
+        long newPackageValue;
         long newUnitInventoryValue;
         long newInventoryValue;
-
         try
         {
-            foreach (var allocation in packageAllocations)
-            {
-                var packageValue = CalculateRemovalValue(
-                    allocation.Package.RemainingValue,
-                    allocation.Package.RemainingQuantity,
-                    allocation.Quantity);
-
-                packageValueAllocations[allocation.Package.Id] = packageValue;
-                removalValue = checked(removalValue + packageValue);
-            }
-
-            newUnitInventoryValue = checked(
-                unit.StockBalance.InventoryValue - removalValue);
-
-            newInventoryValue = checked(
-                ingredient.StockBalance.InventoryValue - removalValue);
+            newPackageValue = checked(package.RemainingValue - removalValue);
+            newUnitInventoryValue = checked(packageUnit.StockBalance.InventoryValue - removalValue);
+            newInventoryValue = checked(ingredient.StockBalance.InventoryValue - removalValue);
+            _ = checked(packageUnit.StockBalance.Quantity - scaledBaseQuantity);
+            _ = checked(ingredient.StockBalance.Quantity - scaledBaseQuantity);
         }
         catch (OverflowException)
         {
-            return Result.Failure(
-                "The inventory value exceeds the supported range.");
+            return Result.Failure("The inventory value exceeds the supported range.");
         }
 
+        var now = DateTime.UtcNow;
         var transaction = new InventoryTransaction
         {
             IngredientId = ingredient.Id,
-            IngredientUnitId = unit.Id,
+            IngredientUnitId = inputUnit.Id,
             Type = transactionType,
             UnitQuantityDelta = unitQuantityDelta,
             QuantityDelta = -scaledBaseQuantity,
-            ConversionFactorSnapshot = conversionFactorSnapshot,
+            ConversionFactorSnapshot = inputUnit.ConversionFactor,
             InventoryValueDelta = -removalValue,
-            CreatedAtUtc = DateTime.UtcNow,
+            CreatedAtUtc = now,
             Notes = notes
         };
-
-        foreach (var allocation in packageAllocations)
+        transaction.PackageMovements.Add(new InventoryTransactionPackage
         {
-            var package = allocation.Package;
-            var quantity = allocation.Quantity;
-            var value = packageValueAllocations.GetValueOrDefault(package.Id);
+            StockPackage = package,
+            QuantityDelta = -scaledBaseQuantity,
+            InventoryValueDelta = -removalValue
+        });
 
-            package.RemainingQuantity -= quantity;
-            package.RemainingValue -= value;
+        package.RemainingQuantity = checked(package.RemainingQuantity - scaledBaseQuantity);
+        package.RemainingValue = newPackageValue;
+        package.Status = package.RemainingQuantity == 0
+            ? PackageStatus.Empty
+            : PackageStatus.Opened;
 
-            package.Status = package.RemainingQuantity == 0
-                ? PackageStatus.Empty
-                : PackageStatus.Opened;
+        packageUnit.StockBalance.Quantity = checked(packageUnit.StockBalance.Quantity - scaledBaseQuantity);
+        packageUnit.StockBalance.InventoryValue = newUnitInventoryValue;
+        packageUnit.StockBalance.UpdatedAtUtc = now;
 
-            transaction.PackageMovements.Add(new InventoryTransactionPackage
-            {
-                StockPackage = package,
-                QuantityDelta = -quantity,
-                InventoryValueDelta = -value
-            });
-        }
-
-        var now = transaction.CreatedAtUtc;
-
-        unit.StockBalance.Quantity = newUnitQuantity;
-        unit.StockBalance.UnassignedQuantity = newUnassignedQuantity;
-        unit.StockBalance.InventoryValue = newUnitInventoryValue;
-        unit.StockBalance.UpdatedAtUtc = now;
-
-        ingredient.StockBalance.Quantity = newBaseQuantity;
+        ingredient.StockBalance.Quantity = checked(ingredient.StockBalance.Quantity - scaledBaseQuantity);
         ingredient.StockBalance.InventoryValue = newInventoryValue;
         ingredient.StockBalance.UpdatedAtUtc = now;
 
         _unitOfWork.Inventory.AddTransaction(transaction);
-
         await _unitOfWork.SaveChangesAsync();
 
         return Result.Success(
-            $"Ingredient {operationName} recorded successfully.");
+            $"Ingredient {operationName} recorded on the current package successfully.");
     }
 
     private static long CalculateProportionalValue(
