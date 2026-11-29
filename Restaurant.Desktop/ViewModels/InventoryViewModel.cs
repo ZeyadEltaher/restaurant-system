@@ -653,6 +653,7 @@ public sealed class InventoryViewModel : ViewModelBase
             }
 
             await LoadAsync();
+            InventoryDataChanged?.Invoke(this, EventArgs.Empty);
             SuccessMessage = message;
         }
         catch (Exception ex)
@@ -870,6 +871,7 @@ public sealed class InventoryViewModel : ViewModelBase
             PurchaseStockLines.Clear();
 
             await LoadAsync();
+            InventoryDataChanged?.Invoke(this, EventArgs.Empty);
 
             SuccessMessage = message;
         }
@@ -927,6 +929,7 @@ public sealed class InventoryViewModel : ViewModelBase
             Notes = string.Empty;
             SelectedReturnPackage = null;
             await LoadAsync();
+            InventoryDataChanged?.Invoke(this, EventArgs.Empty);
             SuccessMessage = message;
         }
         catch (Exception ex)
@@ -1027,6 +1030,7 @@ public sealed class InventoryViewModel : ViewModelBase
             OpeningStockLines.Clear();
 
             await LoadAsync();
+            InventoryDataChanged?.Invoke(this, EventArgs.Empty);
 
             SuccessMessage = message;
         }
