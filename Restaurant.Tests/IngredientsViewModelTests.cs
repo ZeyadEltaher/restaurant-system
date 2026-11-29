@@ -135,6 +135,32 @@ public class IngredientsViewModelTests
     }
 
     [Fact]
+    public async Task AddUnitCommand_ShouldCreateCustomUnitWhenNameIsNotInCatalog()
+    {
+        var ingredientService = new FakeIngredientService
+        {
+            Details = CreateDetails(1, "Flour")
+        };
+        var unitService = new FakeUnitService();
+        var viewModel = new IngredientsViewModel(ingredientService, unitService)
+        {
+            AddUnitName = "Large scoop",
+            ConversionFactor = 50,
+            IsPackaging = true
+        };
+        viewModel.SelectedIngredient = CreateIngredient(1, "Flour");
+
+        await viewModel.AddUnitCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, unitService.CreateCallCount);
+        Assert.Equal("Large scoop", unitService.CreatedDto?.Name);
+        Assert.Equal("Large scoop", unitService.CreatedDto?.Symbol);
+        Assert.Equal(99, ingredientService.AddedUnitDto?.UnitId);
+        Assert.Equal("Large scoop", viewModel.AddUnitName);
+        Assert.Null(viewModel.ErrorMessage);
+    }
+
+    [Fact]
     public async Task CreateCommand_ShouldExposeServiceFailure()
     {
         var service = new FakeIngredientService
