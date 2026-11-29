@@ -81,7 +81,8 @@ public sealed class IngredientsViewModel : ViewModelBase
 
                 if (value is not null)
                 {
-                    foreach (var package in value.Packages)
+                    foreach (var package in value.Packages.Where(
+                                 package => package.Status != PackageStatus.Returned))
                         SourcePackages.Add(package);
                 }
 
