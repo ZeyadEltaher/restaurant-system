@@ -106,11 +106,17 @@ public class InventoryService : IInventoryService
                     return Result.Failure(
                         "Stock balance for a selected unit was not found.");
 
-                var originalQuantity = decimal.ToInt64(
+                var originalPackagingQuantity = decimal.ToInt64(
                     line.OriginalQuantity * InventoryPrecision.QuantityScale);
 
-                var remainingQuantity = decimal.ToInt64(
+                var remainingPackagingQuantity = decimal.ToInt64(
                     line.RemainingQuantity * InventoryPrecision.QuantityScale);
+
+                var originalQuantity = UnitConversion.ToBaseUnits(
+                    originalPackagingQuantity, unit.ConversionFactor);
+
+                var remainingQuantity = UnitConversion.ToBaseUnits(
+                    remainingPackagingQuantity, unit.ConversionFactor);
 
                 var originalValue = decimal.ToInt64(line.TotalValue * 100m);
 
@@ -235,17 +241,6 @@ public class InventoryService : IInventoryService
         if (dto.Lines.Any(x => x.PackageCount <= 0))
             return Result.Failure("Package count must be greater than zero.");
 
-        if (dto.Lines.Any(x => x.PackageQuantity <= 0))
-            return Result.Failure("Package quantity must be greater than zero.");
-
-        if (dto.Lines.Any(x =>
-                decimal.Round(x.PackageQuantity, 6, MidpointRounding.AwayFromZero)
-                != x.PackageQuantity))
-        {
-            return Result.Failure(
-                "Package quantity cannot have more than 6 decimal places.");
-        }
-
         if (dto.Lines.Any(x => x.TotalValue < 0))
             return Result.Failure("Purchase value cannot be negative.");
 
@@ -295,8 +290,11 @@ public class InventoryService : IInventoryService
                     return Result.Failure(
                         "Stock balance for a selected unit was not found.");
 
-                var packageQuantity = decimal.ToInt64(
-                    line.PackageQuantity * InventoryPrecision.QuantityScale);
+                // One selected packaging unit represents exactly its configured
+                // conversion factor in scaled base units.
+                var packageQuantity = UnitConversion.ToBaseUnits(
+                    InventoryPrecision.QuantityScale,
+                    unit.ConversionFactor);
 
                 var totalQuantity = checked(packageQuantity * line.PackageCount);
                 var totalValue = decimal.ToInt64(line.TotalValue * 100m);
