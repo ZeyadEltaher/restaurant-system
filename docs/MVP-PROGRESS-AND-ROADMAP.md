@@ -315,3 +315,37 @@ This branch should be described as an ingredient/inventory MVP with package-base
 
 ## 14. Document maintenance
 After meaningful changes, update this file with date, business decision, implementation status, verification status, acceptance-test changes and outstanding risks. Never label unverified functionality as complete.
+
+---
+
+## 15. Execution update — Phase 0/1/2 work (2026-11-29)
+
+### Implemented during this execution
+
+- **Empty opening-stock safeguard:** introduced `Ingredient.OpeningStockRecorded`; empty opening lines do not create fake package/zero-delta transactions. The flag is persisted even when all entered remaining quantities are zero. The repository checks the flag and legacy opening-stock transactions.
+- **Migration/backfill:** adds the opening-stock flag and backfills existing ingredients with OpeningStock transactions.
+- **Typed custom-unit tests:** test setup now injects `IUnitService`; tests cover reuse of an existing typed unit and creation of a new custom unit. Generated symbols now suffix on collision instead of failing on an existing symbol.
+- **Transaction history search:** UI search filters the loaded transaction history by type, unit, notes, quantity/value display and package IDs.
+- **Inventory overview usability:** ingredient list now displays aggregate stock quantity and inventory value.
+- **Refresh/log cleanup:** repeated successful details/list-load log lines were removed. Returnable package collection is cleared on refresh. Inventory refresh events are raised after successful mutations rather than from every details load, reducing redundant reciprocal refreshes.
+- **Startup backup:** before database migrations, the desktop app creates a SQLite backup when an existing database is present, in a `backups` directory beside the database, retaining the newest 10 backups.
+- **Backup test:** automated test creates a SQLite backup and verifies its contents; it also checks the copied backup file is readable as a restored database.
+
+### Verification state
+
+- A previous CI run reported **Release Build succeeded, 81 tests passed, 1 failed**. The failure exposed that SQLite does not support dropping a check constraint in the attempted migration. That migration was abandoned and replaced with the `OpeningStockRecorded` column migration.
+- A later CI run verified that the code compiles after the database backup namespace/import fix, but the migration test failed on the unsupported check-constraint migration. That migration has since been replaced.
+- **The latest Release build/test run for the replacement migration, backup test and history-search changes is pending on GitHub Actions.** Do not mark Phases 0/1/2 verified until that run completes and is green.
+- Manual desktop acceptance scenarios and a restore drill against a disposable desktop database have not been performed from this remote repository-only environment.
+
+### Remaining Phase 0/1/2 items
+
+- [ ] Latest CI build and full test suite pass.
+- [ ] Migration is verified by `DatabaseMigrationTests` against SQLite.
+- [ ] Manual desktop acceptance scenarios (all inventory operations, confirmation paths, source changes and return workflow).
+- [ ] Restore drill on a disposable desktop database and documented recovery procedure.
+- [ ] Audit/handling for SQLite busy/locked, disk-full and unexpected startup errors.
+- [ ] Validate repeated refresh behavior in a running desktop app (not just the refactored event paths).
+- [ ] Review and close any remaining test warnings and test gaps.
+
+**Status:** work is in progress. This execution report records implemented code and pending verification; it does not declare these phases complete.
