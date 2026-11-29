@@ -203,7 +203,7 @@ public sealed class OrderCartLineViewModel : ViewModelBase
     public int MenuItemId { get; }
     public string MenuItemName { get; }
     public long UnitPriceMinorUnits { get; }
-    public int Quantity { get => _quantity; set => SetProperty(ref _quantity, value); }
+    public int Quantity { get => _quantity; set { if (SetProperty(ref _quantity, value)) { OnPropertyChanged(nameof(LineTotalMinorUnits)); OnPropertyChanged(nameof(LineTotalDisplay)); } } }
     public long LineTotalMinorUnits => (long)Quantity * UnitPriceMinorUnits;
     public string UnitPriceDisplay => $"{UnitPriceMinorUnits / 100m:0.00} EGP";
     public string LineTotalDisplay => $"{LineTotalMinorUnits / 100m:0.00} EGP";
