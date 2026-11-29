@@ -604,6 +604,60 @@ public class InventoryViewModelTests
     }
 
     [Fact]
+    public async Task WasteCommand_ShouldRequireConfirmationBeforeNegativeBalance()
+    {
+        var inventoryService = new FakeInventoryService();
+        var details = CreateDetails(hasOpeningStock: true);
+        details.Units[0].Packages[0].RemainingQuantity = 1_000_000;
+
+        var viewModel = CreateViewModel(
+            new FakeIngredientService { Details = details },
+            inventoryService);
+
+        viewModel.SelectedIngredient = CreateIngredient();
+        viewModel.WasteSelectedUnit = viewModel.MeasurementUnits[0];
+        viewModel.WasteQuantity = 2m;
+
+        await viewModel.WasteCommand.ExecuteAsync(null);
+
+        Assert.Null(inventoryService.SubmittedWasteDto);
+        Assert.True(viewModel.HasShortageWarning);
+
+        await viewModel.ContinueShortageCommand.ExecuteAsync(null);
+
+        Assert.NotNull(inventoryService.SubmittedWasteDto);
+        Assert.False(viewModel.HasShortageWarning);
+    }
+
+    [Fact]
+    public async Task AdjustmentOutCommand_ShouldRequireConfirmationBeforeNegativeBalance()
+    {
+        var inventoryService = new FakeInventoryService();
+        var details = CreateDetails(hasOpeningStock: true);
+        details.Units[0].Packages[0].RemainingQuantity = 1_000_000;
+
+        var viewModel = CreateViewModel(
+            new FakeIngredientService { Details = details },
+            inventoryService);
+
+        viewModel.SelectedIngredient = CreateIngredient();
+        viewModel.AddAdjustmentOutLineCommand.Execute(null);
+        var line = Assert.Single(viewModel.AdjustmentOutLines);
+        line.SelectedUnit = viewModel.MeasurementUnits[0];
+        line.Quantity = 2m;
+
+        await viewModel.AdjustmentOutCommand.ExecuteAsync(null);
+
+        Assert.Null(inventoryService.SubmittedAdjustmentOutDto);
+        Assert.True(viewModel.HasShortageWarning);
+
+        await viewModel.ContinueShortageCommand.ExecuteAsync(null);
+
+        Assert.NotNull(inventoryService.SubmittedAdjustmentOutDto);
+        Assert.False(viewModel.HasShortageWarning);
+    }
+
+    [Fact]
     public async Task ConsumeCommand_ShouldRequireConfirmationBeforeUsingNegativePackageBalance()
     {
         var inventoryService = new FakeInventoryService();
