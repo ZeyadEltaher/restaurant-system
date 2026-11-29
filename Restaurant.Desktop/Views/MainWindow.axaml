@@ -642,7 +642,7 @@
                                                                FontWeight="SemiBold"/>
 
                                                     <TextBlock Text="{Binding TotalQuantity,
-                                                                      StringFormat='Total quantity: {0}'}"
+                                                                      StringFormat='Total base quantity: {0}'}"
                                                                FontSize="15"
                                                                FontWeight="Bold"/>
                                                     <TextBlock Text="Calculated automatically from package count × packaging unit conversion."
