@@ -154,9 +154,17 @@ public sealed class OrderService : IOrderService
                 }
             }
 
-            var requiredByIngredient = pendingConsumptions
-                .GroupBy(x => x.Ingredient.IngredientId)
-                .ToDictionary(x => x.Key, x => x.Aggregate(0L, (sum, item) => checked(sum + item.Quantity)));
+            Dictionary<int, long> requiredByIngredient;
+            try
+            {
+                requiredByIngredient = pendingConsumptions
+                    .GroupBy(x => x.Ingredient.IngredientId)
+                    .ToDictionary(x => x.Key, x => x.Aggregate(0L, (sum, item) => checked(sum + item.Quantity)));
+            }
+            catch (OverflowException)
+            {
+                return Result.Failure("Combined recipe requirements exceed the supported inventory quantity range.");
+            }
             var ingredientIds = requiredByIngredient.Keys.ToArray();
             var stock = ingredientIds.Length == 0
                 ? new Dictionary<int, Ingredient>()
