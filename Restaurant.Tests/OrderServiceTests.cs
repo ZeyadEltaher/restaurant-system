@@ -6,6 +6,7 @@ using Restaurant.BLL.Services.Implementations;
 using Restaurant.BLL.Services.Interfaces;
 using Restaurant.DAL.Context;
 using Restaurant.DAL.Entities;
+using Restaurant.DAL.Repositories.Implementations;
 
 namespace Restaurant.Tests;
 
@@ -119,6 +120,50 @@ public sealed class OrderServiceTests
         Assert.Equal(saved.Data.Lines.Single().Id, consumption.OrderLineId);
         Assert.Contains("Order ", consumption.Notes);
         Assert.True((await service.GetOrdersAsync()).Data!.Single().InventoryTransactions.Count == 0);
+    }
+
+    [Fact]
+    public async Task OrderLineConsumption_ShouldBeTraceableAndUniquePerIngredient()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options;
+        await using var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+
+        var unit = new Unit { Name = "Gram", Symbol = "g", Dimension = UnitDimension.Mass, IsSystem = true };
+        db.Units.Add(unit);
+        var ingredient = new Ingredient { Name = "Rice", BaseUnit = unit, CreatedAtUtc = DateTime.UtcNow };
+        db.Ingredients.Add(ingredient);
+        var item = new MenuItem { Name = "Rice bowl", PriceMinorUnits = 5000, CreatedAtUtc = DateTime.UtcNow };
+        db.MenuItems.Add(item);
+        await db.SaveChangesAsync();
+        var order = new RestaurantOrder
+        {
+            OrderNumber = "ORD-TEST-001", Status = OrderStatus.Confirmed, Type = OrderType.Takeaway,
+            CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow,
+            Lines = [new RestaurantOrderLine { MenuItemId = item.Id, MenuItemNameSnapshot = item.Name,
+                UnitPriceMinorUnitsSnapshot = item.PriceMinorUnits, Quantity = 1, LineTotalMinorUnits = item.PriceMinorUnits }]
+        };
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+        var lineId = order.Lines.Single().Id;
+        db.InventoryTransactions.Add(new InventoryTransaction
+        {
+            IngredientId = ingredient.Id, OrderLineId = lineId, Type = InventoryTransactionType.Consumption,
+            QuantityDelta = -250_000, InventoryValueDelta = 0, CreatedAtUtc = DateTime.UtcNow,
+            Notes = "Order ORD-TEST-001"
+        });
+        await db.SaveChangesAsync();
+
+        var repository = new InventoryRepository(db);
+        Assert.True(await repository.HasOrderLineConsumptionAsync(lineId, ingredient.Id));
+        db.InventoryTransactions.Add(new InventoryTransaction
+        {
+            IngredientId = ingredient.Id, OrderLineId = lineId, Type = InventoryTransactionType.Consumption,
+            QuantityDelta = -250_000, InventoryValueDelta = 0, CreatedAtUtc = DateTime.UtcNow
+        });
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
     [Fact]
