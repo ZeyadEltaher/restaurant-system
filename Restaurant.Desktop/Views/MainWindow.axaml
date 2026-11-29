@@ -1072,11 +1072,28 @@
                 <ItemsControl ItemsSource="{Binding Orders.SelectedOrder.Lines}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <StackPanel Spacing="2">
+                      <StackPanel Spacing="2" Margin="0,4">
                         <TextBlock Text="{Binding MenuItemName}" FontWeight="Bold"/>
                         <TextBlock Text="{Binding Quantity, StringFormat='Quantity: {0}'}"/>
+                        <TextBlock Text="{Binding UnitPriceMinorUnitsSnapshot, StringFormat='Unit price: {0} piastres'}"/>
                         <TextBlock Text="{Binding LineTotalMinorUnits, StringFormat='Line total: {0} piastres'}"/>
                       </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Inventory consumption trace" FontWeight="Bold" Margin="0,10,0,0"/>
+                <ItemsControl ItemsSource="{Binding Orders.SelectedOrder.InventoryTransactions}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,3">
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="{Binding IngredientName}" FontWeight="Bold"/>
+                          <TextBlock Text="{Binding QuantityDisplay, StringFormat='Base quantity delta: {0}'}"/>
+                          <TextBlock Text="{Binding ValueDisplay, StringFormat='Value delta: {0}'}"/>
+                          <TextBlock Text="{Binding PackageDisplay, StringFormat='Stock packages: {0}'}"/>
+                          <TextBlock Text="{Binding TransactionId, StringFormat='Transaction #{0}'}"/>
+                        </StackPanel>
+                      </Border>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
