@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Restaurant.DAL.Context;
+using Restaurant.DAL.Database;
 using Restaurant.Desktop.Infrastructure;
 using Restaurant.Desktop.ViewModels;
 using Restaurant.Desktop.Views;
