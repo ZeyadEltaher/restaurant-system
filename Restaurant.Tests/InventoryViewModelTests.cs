@@ -493,7 +493,7 @@ public class InventoryViewModelTests
         Assert.False(viewModel.IsBusy);
         Assert.Equal(3, viewModel.WasteQuantity);
         Assert.Equal(
-            10,
+            12,
             viewModel.WasteSelectedUnit!.IngredientUnitId);
         Assert.Equal("Expired stock", viewModel.Notes);
     }
