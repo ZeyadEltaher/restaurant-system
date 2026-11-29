@@ -10,8 +10,8 @@ namespace Restaurant.BLL.Services.Implementations;
 public sealed class OrderService : IOrderService
 {
     private readonly ApplicationDbContext _db;
-    private readonly IInventoryService _inventory;
-    public OrderService(ApplicationDbContext db, IInventoryService inventory) { _db = db; _inventory = inventory; }
+    private readonly IInventoryService? _inventory;
+    public OrderService(ApplicationDbContext db, IInventoryService? inventory = null) { _db = db; _inventory = inventory; }
 
     public async Task<Result<IReadOnlyList<OrderDto>>> GetOrdersAsync()
     {
@@ -115,6 +115,7 @@ public sealed class OrderService : IOrderService
                     if (scaledQuantity <= 0)
                         return Result.Failure($"Scaled recipe quantity for '{line.MenuItemNameSnapshot}' is below supported precision.");
 
+                    if (_inventory is null) return Result.Failure("Inventory service is unavailable.");
                     var consumed = await _inventory.ConsumeAsync(new ConsumeIngredientDto
                     {
                         IngredientId = ingredient.IngredientId,
