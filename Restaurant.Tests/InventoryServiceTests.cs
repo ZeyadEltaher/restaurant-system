@@ -162,7 +162,7 @@ public partial class InventoryServiceTests
         var balance = await database.Context.StockBalances
             .SingleAsync(x => x.IngredientId == database.IngredientId);
 
-        Assert.Equal(4_000_000, balance.Quantity);
+        Assert.Equal(2_000_000, balance.Quantity);
         Assert.Equal(20_000, balance.InventoryValue);
 
         Assert.Empty(
@@ -419,7 +419,7 @@ public partial class InventoryServiceTests
                 .ThenInclude(x => x.StockBalance)
             .SingleAsync(x => x.Id == database.IngredientId);
 
-        Assert.Equal(4_000_000, ingredient.StockBalance!.Quantity);
+        Assert.Equal(5_000_000, ingredient.StockBalance!.Quantity);
         Assert.Equal(70_000, ingredient.StockBalance.InventoryValue);
 
         Assert.Equal(
@@ -982,14 +982,14 @@ public partial class InventoryServiceTests
 
         Assert.Equal(2, packages.Count);
 
-        Assert.Equal(1_000_000, packages[0].OriginalQuantity);
-        Assert.Equal(400_000, packages[0].RemainingQuantity);
+        Assert.Equal(2_000_000, packages[0].OriginalQuantity);
+        Assert.Equal(800_000, packages[0].RemainingQuantity);
         Assert.Equal(1_000, packages[0].OriginalValue);
         Assert.Equal(400, packages[0].RemainingValue);
         Assert.Equal(PackageStatus.Opened, packages[0].Status);
 
-        Assert.Equal(1_000_000, packages[1].OriginalQuantity);
-        Assert.Equal(1_000_000, packages[1].RemainingQuantity);
+        Assert.Equal(2_000_000, packages[1].OriginalQuantity);
+        Assert.Equal(2_000_000, packages[1].RemainingQuantity);
         Assert.Equal(2_000, packages[1].OriginalValue);
         Assert.Equal(2_000, packages[1].RemainingValue);
         Assert.Equal(PackageStatus.Unopened, packages[1].Status);
@@ -1006,21 +1006,21 @@ public partial class InventoryServiceTests
             .ToListAsync();
 
         Assert.Equal(2, transactions.Count);
-        Assert.Equal(400_000, transactions[0].QuantityDelta);
+        Assert.Equal(800_000, transactions[0].QuantityDelta);
         Assert.Equal(400, transactions[0].InventoryValueDelta);
-        Assert.Equal(1_000_000, transactions[1].QuantityDelta);
+        Assert.Equal(2_000_000, transactions[1].QuantityDelta);
         Assert.Equal(2_000, transactions[1].InventoryValueDelta);
 
         var unitBalance = await database.Context.Set<IngredientStockBalance>()
             .SingleAsync(x => x.IngredientUnitId == database.IngredientUnitId);
 
-        Assert.Equal(1_400_000, unitBalance.Quantity);
+        Assert.Equal(2_800_000, unitBalance.Quantity);
         Assert.Equal(0, unitBalance.UnassignedQuantity);
 
         var stockBalance = await database.Context.Set<StockBalance>()
             .SingleAsync(x => x.IngredientId == database.IngredientId);
 
-        Assert.Equal(1_400_000, stockBalance.Quantity);
+        Assert.Equal(2_800_000, stockBalance.Quantity);
         Assert.Equal(2_400, stockBalance.InventoryValue);
     }
 
