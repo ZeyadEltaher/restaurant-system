@@ -24,6 +24,8 @@ public sealed class OrdersViewModel : ViewModelBase
     public ObservableCollection<MenuItemDto> MenuItems { get; } = [];
     public ObservableCollection<OrderDto> Items { get; } = [];
     public ObservableCollection<OrderDto> FilteredItems { get; } = [];
+    public bool HasOrders => FilteredItems.Count > 0;
+    public bool HasSelectedOrder => SelectedOrder is not null;
     public ObservableCollection<OrderCartLineViewModel> Cart { get; } = [];
     public string Notes { get => _notes; set => SetProperty(ref _notes, value); }
     public string Quantity { get => _quantity; set => SetProperty(ref _quantity, value); }
@@ -37,7 +39,15 @@ public sealed class OrdersViewModel : ViewModelBase
     public string CartTotalDisplay => $"{CartTotalMinorUnits / 100m:0.00} EGP";
     public MenuItemDto? SelectedMenuItem { get => _selectedMenuItem; set => SetProperty(ref _selectedMenuItem, value); }
     public OrderCartLineViewModel? SelectedCartLine { get => _selectedCartLine; set => SetProperty(ref _selectedCartLine, value); }
-    public OrderDto? SelectedOrder { get => _selectedOrder; set => SetProperty(ref _selectedOrder, value); }
+    public OrderDto? SelectedOrder
+    {
+        get => _selectedOrder;
+        set
+        {
+            if (SetProperty(ref _selectedOrder, value))
+                OnPropertyChanged(nameof(HasSelectedOrder));
+        }
+    }
     public IAsyncRelayCommand LoadCommand { get; }
     public IRelayCommand AddLineCommand { get; }
     public IRelayCommand RemoveCartCommand { get; }
@@ -144,6 +154,7 @@ public sealed class OrdersViewModel : ViewModelBase
             || x.Status.Contains(query, StringComparison.OrdinalIgnoreCase)
             || x.Type.Contains(query, StringComparison.OrdinalIgnoreCase)))
             FilteredItems.Add(order);
+        OnPropertyChanged(nameof(HasOrders));
     }
 
     private async Task SaveAsync()
