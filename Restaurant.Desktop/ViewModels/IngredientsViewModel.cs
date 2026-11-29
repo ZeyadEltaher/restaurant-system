@@ -242,7 +242,6 @@ public sealed class IngredientsViewModel : ViewModelBase
                 await LoadSelectedIngredientDetailsAsync(SelectedIngredient);
             }
 
-            Console.WriteLine($"[Ingredients] Loaded {Ingredients.Count} ingredients.");
         }
         catch (Exception ex)
         {
@@ -321,8 +320,6 @@ public sealed class IngredientsViewModel : ViewModelBase
             SelectedIngredientDetails = result.Data;
             InitializeCurrentStockSource();
             _detailsIngredientId = ingredient.Id;
-            Console.WriteLine(
-                $"[Ingredients] Loaded details for {ingredient.Name}.");
         }
         catch (Exception ex)
         {
