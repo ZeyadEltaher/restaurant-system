@@ -273,18 +273,19 @@ The old `project_context.txt` (large stale source snapshot) was removed. This do
 
 **Phase 2 status: Complete for implemented scope and automated verification.** Desktop recovery drill and visual acceptance are local operator tasks; they do not block code/test completion but should be performed before treating the application as locally accepted.
 ### Phase 3 — Menu and recipe foundation (in progress)
-- [x] Establish persistent MenuItem, Recipe and RecipeIngredient domain entities.
-- [x] Add EF configurations, uniqueness, referential integrity, price/yield/quantity constraints.
-- [x] Add database migration for menu/recipe persistence.
-- [ ] Menu-item lifecycle and validation service/API.
-- [ ] Recipe authoring, ingredient-unit-aware quantity capture and conversion snapshots.
-- [ ] Recipe yield, portion scaling, optional ingredients and preparation notes.
-- [ ] Recipe costing against inventory valuation and cost-per-serving display.
-- [ ] Menu UI and automated test coverage for the complete menu/recipe workflow.
+- [x] Persistent MenuItem, Recipe and RecipeIngredient domain entities.
+- [x] EF configurations, unique indexes, referential integrity and constraints.
+- [x] Database migration and model snapshot updates.
+- [x] Menu service and initial menu-item editor UI.
+- [x] Menu item create/edit validation and duplicate-name prevention.
+- [x] Recipe-save service validation for positive yield/quantity, active ingredient/unit pair, duplicate ingredient lines and note limits.
+- [x] Persist selected ingredient-unit quantity, conversion-factor and base-quantity snapshots; optional line and preparation note.
+- [x] Service tests for menu/recipe persistence and validation rules.
+- [x] Initial recipe cost and cost-per-serving estimates using positive aggregate ingredient balance/value.
+- [ ] Recipe authoring UI, scaling preview, optional-line UX and costing display.
+- [ ] Current HEAD migration/build/test verification.
 
-**Implementation decisions:** prices are stored as integer minor units (EGP piastres); recipe ingredient amounts are represented in scaled base units using `InventoryPrecision.QuantityScale`, so conversions and calculations avoid floating-point arithmetic. Recipe quantities are positive and menu price cannot be negative. Recipe yield is positive servings. Ingredient references are protected from deletion. Recipe per-line optionality and preparation notes are modeled. Order/POS, sales tax, service charge, payment, supplier purchasing, reports and multi-location remain separate phases, not silently bundled into menu/recipe work.
-
- recovery procedures.
+**Implementation decisions:** prices are integer minor units (EGP piastres); recipe quantities use `InventoryPrecision.QuantityScale`. Selected unit, entered quantity and conversion-factor snapshots are stored with the base quantity, so unit changes do not rewrite recipe quantities. Yield is positive integer servings. Recipe costing remains an estimate based on current aggregate ingredient stock/value, not a historical locked cost or stock reservation. Orders/POS, tax, service charge, payments, suppliers, reports and multi-location remain separate phases.
 
 ## 12. Inventory MVP release acceptance
 - [ ] Create/reject ingredients and base units correctly.
