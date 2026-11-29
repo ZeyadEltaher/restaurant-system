@@ -1,0 +1,107 @@
+using Microsoft.EntityFrameworkCore;
+using Restaurant.BLL.Common;
+using Restaurant.BLL.DTOs;
+using Restaurant.BLL.Services.Interfaces;
+using Restaurant.DAL.Context;
+using Restaurant.DAL.Entities;
+
+namespace Restaurant.BLL.Services.Implementations;
+
+public sealed class OrderService : IOrderService
+{
+    private readonly ApplicationDbContext _db;
+    public OrderService(ApplicationDbContext db) => _db = db;
+
+    public async Task<Result<IReadOnlyList<OrderDto>>> GetOrdersAsync()
+    {
+        var orders = await _db.Orders.AsNoTracking().Include(x => x.Lines)
+            .OrderByDescending(x => x.CreatedAtUtc).ToListAsync();
+        return Result<IReadOnlyList<OrderDto>>.Success(orders.Select(Map).ToList());
+    }
+
+    public async Task<Result<OrderDto>> SaveDraftAsync(SaveOrderDto dto)
+    {
+        if (dto.Type is not (1 or 2)) return Result<OrderDto>.Failure("Choose a valid order type.");
+        if (dto.Notes?.Length > 1000) return Result<OrderDto>.Failure("Order notes cannot exceed 1000 characters.");
+        if (dto.Lines is null || dto.Lines.Count == 0) return Result<OrderDto>.Failure("An order must contain at least one item.");
+        if (dto.Lines.Any(x => x.MenuItemId <= 0 || x.Quantity <= 0)) return Result<OrderDto>.Failure("Every order line needs an active menu item and a positive whole quantity.");
+        if (dto.Lines.GroupBy(x => x.MenuItemId).Any(x => x.Count() > 1)) return Result<OrderDto>.Failure("Each menu item must appear once. Combine quantities.");
+
+        RestaurantOrder? order = null;
+        if (dto.Id.HasValue)
+        {
+            order = await _db.Orders.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == dto.Id.Value);
+            if (order is null) return Result<OrderDto>.Failure("Order not found.");
+            if (order.Status != OrderStatus.Draft) return Result<OrderDto>.Failure("Only draft orders can be edited.");
+        }
+
+        var ids = dto.Lines.Select(x => x.MenuItemId).ToArray();
+        var menu = await _db.MenuItems.AsNoTracking().Where(x => ids.Contains(x.Id) && x.IsActive).ToDictionaryAsync(x => x.Id);
+        if (menu.Count != ids.Length) return Result<OrderDto>.Failure("One or more menu items are missing or inactive.");
+
+        long subtotal;
+        try
+        {
+            subtotal = dto.Lines.Aggregate(0L, (sum, line) =>
+                checked(sum + checked(menu[line.MenuItemId].PriceMinorUnits * line.Quantity)));
+        }
+        catch (OverflowException) { return Result<OrderDto>.Failure("Order total exceeds the supported amount."); }
+
+        if (order is null)
+        {
+            order = new RestaurantOrder { OrderNumber = $"ORD-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}"[..32], CreatedAtUtc = DateTime.UtcNow };
+            _db.Orders.Add(order);
+        }
+        else _db.OrderLines.RemoveRange(order.Lines);
+
+        order.Type = (OrderType)dto.Type;
+        order.Notes = dto.Notes?.Trim();
+        order.SubtotalMinorUnits = subtotal;
+        order.TotalMinorUnits = subtotal;
+        order.UpdatedAtUtc = DateTime.UtcNow;
+        order.Lines = dto.Lines.Select(line => {
+            var item = menu[line.MenuItemId];
+            return new RestaurantOrderLine {
+                MenuItemId = item.Id, MenuItemNameSnapshot = item.Name,
+                UnitPriceMinorUnitsSnapshot = item.PriceMinorUnits,
+                Quantity = line.Quantity, LineTotalMinorUnits = checked(item.PriceMinorUnits * line.Quantity)
+            };
+        }).ToList();
+
+        await _db.SaveChangesAsync();
+        return Result<OrderDto>.Success(Map(order));
+    }
+
+    public async Task<Result> TransitionAsync(long orderId, string targetStatus)
+    {
+        if (!Enum.TryParse<OrderStatus>(targetStatus, true, out var target))
+            return Result.Failure("Unknown order status.");
+        var order = await _db.Orders.FirstOrDefaultAsync(x => x.Id == orderId);
+        if (order is null) return Result.Failure("Order not found.");
+        var allowed = order.Status switch
+        {
+            OrderStatus.Draft => target is OrderStatus.Confirmed or OrderStatus.Cancelled,
+            OrderStatus.Confirmed => target is OrderStatus.Preparing or OrderStatus.Cancelled,
+            OrderStatus.Preparing => target is OrderStatus.Ready or OrderStatus.Cancelled,
+            OrderStatus.Ready => target is OrderStatus.Completed,
+            _ => false
+        };
+        if (!allowed) return Result.Failure($"Cannot move an order from {order.Status} to {target}.");
+        order.Status = target;
+        order.UpdatedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return Result.Success("Order status updated.");
+    }
+
+    private static OrderDto Map(RestaurantOrder x) => new()
+    {
+        Id = x.Id, OrderNumber = x.OrderNumber, Status = x.Status.ToString(), Type = x.Type.ToString(),
+        Notes = x.Notes, SubtotalMinorUnits = x.SubtotalMinorUnits, TotalMinorUnits = x.TotalMinorUnits,
+        CreatedAtUtc = x.CreatedAtUtc,
+        Lines = x.Lines.Select(l => new OrderLineDto {
+            Id = l.Id, MenuItemId = l.MenuItemId, MenuItemName = l.MenuItemNameSnapshot,
+            UnitPriceMinorUnits = l.UnitPriceMinorUnitsSnapshot, Quantity = l.Quantity,
+            LineTotalMinorUnits = l.LineTotalMinorUnits
+        }).ToList()
+    };
+}
