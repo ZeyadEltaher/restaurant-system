@@ -74,8 +74,6 @@ public sealed class UnitsViewModel : ViewModelBase
 
         try
         {
-            Console.WriteLine("[Units] Loading started.");
-
             var result = await _unitService.GetAllAsync();
 
             if (!result.IsSuccess)
@@ -90,7 +88,6 @@ public sealed class UnitsViewModel : ViewModelBase
             foreach (var unit in result.Data ?? [])
                 Units.Add(unit);
 
-            Console.WriteLine($"[Units] Loaded {Units.Count} units.");
         }
         catch (Exception ex)
         {
