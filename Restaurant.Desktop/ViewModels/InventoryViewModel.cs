@@ -515,7 +515,7 @@ public sealed class InventoryViewModel : ViewModelBase
         if (unit is null ||
             quantity <= 0 ||
             unit.ConversionFactor <= 0 ||
-            !IngredientUnits.Any(x =>
+            !MeasurementUnits.Any(x =>
                 x.IngredientUnitId == unit.IngredientUnitId))
         {
             ErrorMessage = isWaste
