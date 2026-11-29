@@ -62,6 +62,8 @@ public sealed class IngredientsViewModel : ViewModelBase
     }
 
     public ObservableCollection<IngredientListDto> Ingredients { get; } = [];
+    public bool HasIngredients => Ingredients.Count > 0;
+    public bool HasSelectedIngredient => SelectedIngredient is not null;
 
     public IAsyncRelayCommand LoadCommand { get; }
     public IAsyncRelayCommand CreateCommand { get; }
@@ -153,6 +155,7 @@ public sealed class IngredientsViewModel : ViewModelBase
         {
             if (SetProperty(ref _selectedIngredient, value))
             {
+                OnPropertyChanged(nameof(HasSelectedIngredient));
                 EditName = value?.Name ?? string.Empty;
 
                 if (_isRefreshingIngredients)
@@ -230,6 +233,7 @@ public sealed class IngredientsViewModel : ViewModelBase
                 foreach (var ingredient in result.Data ?? [])
                     Ingredients.Add(ingredient);
 
+                OnPropertyChanged(nameof(HasIngredients));
                 SelectedIngredient = refreshedSelection;
             }
             finally
