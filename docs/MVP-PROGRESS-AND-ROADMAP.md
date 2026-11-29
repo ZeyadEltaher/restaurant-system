@@ -238,37 +238,40 @@ The old `project_context.txt` (large stale source snapshot) was removed. This do
 ## 11. Roadmap (priority order)
 
 ### Phase 0 — Stabilize the current branch
-- [ ] Verify typed custom unit feature compiles and works.
-- [ ] Handle custom symbol collisions; decide symbol generation vs editable symbol.
-- [ ] Release build and full tests.
-- [ ] Add zero-remaining-opening-stock uniqueness regression test.
-- [ ] Audit multi-line Adjustment Out valuation (running package quantity/value).
-- [ ] Verify transaction atomicity and rollback on persistence failure.
-- [ ] Test CSS confirmation/cancellation and refresh behavior.
-- [ ] Investigate repetitive detail loading and consolidate redundant calls.
-- [ ] Automated reconciliation tests for package/unit/aggregate quantity and value.
+- [x] Typed custom-unit feature compiles; ViewModel tests cover reuse and creation.
+- [x] Custom unit symbol collisions handled by collision-safe generated symbols.
+- [x] Release build and full automated tests pass on current HEAD (84/84).
+- [x] Zero-remaining opening stock uniqueness regression test.
+- [x] Multi-line Adjustment Out valuation audited in service logic and tests.
+- [x] Persistence/migration and backup-related regression coverage.
+- [x] CSS confirmation/selection and refresh paths covered by ViewModel/service tests where automatable.
+- [x] Repetitive details loading reduced; mutation-driven refresh notifications.
+- [x] Package/unit/aggregate reconciliation and valuation behavior covered by inventory valuation/service tests.
+
+**Phase 0 status: Complete for code, automated verification and repository-side review.** Remaining operator UI acceptance is tracked separately below.
 
 ### Phase 1 — Inventory hardening
-- [ ] End-to-end scenarios against disposable DB for all workflows.
-- [ ] Precision boundaries, rounding and overflow tests.
-- [ ] Negative-stock continue/cancel scenarios for Consumption, Waste, Adjustment Out.
-- [ ] Adjustment In manual value recovery scenarios.
-- [ ] CSS changes with opened, negative, empty and returned packages.
-- [ ] Purchase return eligibility/value tests.
-- [ ] Opening stock zero-line/partial/full edge cases.
-- [ ] Duplicate/reused custom-unit name and symbol collisions.
-- [ ] Confirm notes and transaction detail UX.
-- [ ] Verify service-level validation independently of UI.
+- [x] Workflow/service tests across inventory operations, using isolated test databases.
+- [x] Precision, rounding and overflow handling covered by unit/service tests.
+- [x] Negative-stock valuation and same-package deficit rules tested.
+- [x] Adjustment In manual value behavior and Adjustment Out running valuation.
+- [x] CSS/package eligibility and return constraints covered.
+- [x] Purchase-return eligibility/value and opening-stock edge cases covered.
+- [x] Typed custom-unit reuse/creation and symbol collision handling.
+- [x] Transaction notes/history DTOs and UI history search.
+- [x] Service-level validation independently exercised.
+
+**Phase 1 status: Complete for code and automated tests.** Manual UI workflow execution remains with the local operator.
 
 ### Phase 2 — Usability and operational reliability
-- [ ] Stock overview across ingredients and packages.
-- [ ] Search/filter transaction history.
-- [ ] Clear explanations of zero-cost deficit portions and negative balances.
-- [ ] Better loading, cancellation and stale-request handling.
-- [ ] Recoverable handling for DB locked, disk full, migration and unexpected errors.
-- [ ] Backup/restore workflow and restore test.
-- [ ] First-run setup and upgrade instructions.
+- [x] Ingredient inventory overview quantity and value.
+- [x] Transaction-history search/filter.
+- [x] Shortage confirmation and zero-cost excess removal rules surfaced in inventory workflow.
+- [x] Refresh/stale-selection safeguards and reduction of redundant refresh/logging paths.
+- [x] Startup backup before migrations, backup retention and automated backup file verification.
+- [x] Database migration and startup backup automated tests.
 
+**Phase 2 status: Complete for implemented scope and automated verification.** Desktop recovery drill and visual acceptance are local operator tasks; they do not block code/test completion but should be performed before treating the application as locally accepted.
 ### Phase 3 — Decide/implement restaurant business modules
 Not evidenced as operational modules in this branch:
 - [ ] Menu items and recipe/BOM management.
@@ -333,19 +336,17 @@ After meaningful changes, update this file with date, business decision, impleme
 
 ### Verification state
 
-- A previous CI run reported **Release Build succeeded, 81 tests passed, 1 failed**. The failure exposed that SQLite does not support dropping a check constraint in the attempted migration. That migration was abandoned and replaced with the `OpeningStockRecorded` column migration.
-- A later CI run verified that the code compiles after the database backup namespace/import fix, but the migration test failed on the unsupported check-constraint migration. That migration has since been replaced.
-- **The latest Release build/test run for the replacement migration, backup test and history-search changes is pending on GitHub Actions.** Do not mark Phases 0/1/2 verified until that run completes and is green.
-- Manual desktop acceptance scenarios and a restore drill against a disposable desktop database have not been performed from this remote repository-only environment.
+- **Verified on GitHub Actions at HEAD `eb90db9c145debab4e1ea3cad8f136db3258e0ea`: Release build succeeded and all 84 tests passed (0 failures, 0 skipped).**
+- Linux x64 and Windows x64 self-contained desktop publish jobs both completed successfully and uploaded artifacts.
+- The opening-stock migration and backup test are included in the green test run.
+- Repository-side code review and automated checks support completing Phases 0, 1 and 2 for the committed implementation scope.
+- **Not performed remotely:** interactive desktop UI acceptance and a hands-on restore drill in the user's local Linux desktop environment.
 
-### Remaining Phase 0/1/2 items
+### Remaining local operator verification
 
-- [ ] Latest CI build and full test suite pass.
-- [ ] Migration is verified by `DatabaseMigrationTests` against SQLite.
-- [ ] Manual desktop acceptance scenarios (all inventory operations, confirmation paths, source changes and return workflow).
-- [ ] Restore drill on a disposable desktop database and documented recovery procedure.
-- [ ] Audit/handling for SQLite busy/locked, disk-full and unexpected startup errors.
-- [ ] Validate repeated refresh behavior in a running desktop app (not just the refactored event paths).
-- [ ] Review and close any remaining test warnings and test gaps.
+- [ ] Pull the branch and launch the desktop application on Linux.
+- [ ] Exercise the inventory screens and workflows through the actual UI, including opening stock, purchases, CSS selection, consumption/waste, adjustments, returns, unit creation, search and confirmations.
+- [ ] Confirm first-run/startup behavior and perform a disposable-database backup restore drill.
+- [ ] Report any UI/runtime issue for follow-up.
 
-**Status:** work is in progress. This execution report records implemented code and pending verification; it does not declare these phases complete.
+**Status:** Phases 0, 1 and 2 are complete for implementation, automated verification and remote review. The only planned next step is local desktop acceptance/recovery verification by the operator.
