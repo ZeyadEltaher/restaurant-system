@@ -92,6 +92,12 @@
                                 Command="{Binding Ingredients.LoadCommand}"/>
                     </StackPanel>
 
+                    <TextBlock Text="No ingredients yet. Create your first ingredient using the form above."
+                               Classes="secondary"
+                               TextWrapping="Wrap"
+                               Margin="10"
+                               IsVisible="{Binding !Ingredients.HasIngredients}"/>
+
                     <ListBox ItemsSource="{Binding Ingredients.Ingredients}"
                              SelectedItem="{Binding Ingredients.SelectedIngredient}">
                         <ListBox.ItemTemplate>
@@ -118,6 +124,15 @@
                     <TextBlock Text="Ingredient Details"
                                
                                Classes="section"/>
+                    <Border Classes="surface" Padding="18"
+                            IsVisible="{Binding !Ingredients.HasSelectedIngredient}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Select an ingredient" Classes="section"/>
+                            <TextBlock Text="Choose an ingredient from the list to view its stock, edit details and manage its units."
+                                       Classes="secondary" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Spacing="12" IsVisible="{Binding Ingredients.HasSelectedIngredient}">
 
                     <TextBlock Text="{Binding Ingredients.SelectedIngredient.Name}"
                                FontSize="16"/>
@@ -297,6 +312,7 @@
                     </Border>
 
                 </StackPanel>
+                </StackPanel>
             </Border>
             </ScrollViewer>
         </Grid>
@@ -359,6 +375,12 @@
                         <Button Content="Refresh"
                                 Command="{Binding Units.LoadCommand}"/>
                     </StackPanel>
+
+                    <TextBlock Text="No custom units yet. Create a reusable unit above."
+                               Classes="secondary"
+                               TextWrapping="Wrap"
+                               Margin="10"
+                               IsVisible="{Binding !Units.HasUnits}"/>
 
                     <ListBox ItemsSource="{Binding Units.Units}">
                         <ListBox.ItemTemplate>
@@ -444,8 +466,18 @@
                            Foreground="{DynamicResource PositiveBrush}"
                            TextWrapping="Wrap"/>
 
-                <TextBlock Text="{Binding Inventory.IsLoadingDetails,
-                            StringFormat='Loading details: {0}'}"/>
+                <TextBlock Text="Loading ingredient details..."
+                           Classes="secondary"
+                           IsVisible="{Binding Inventory.IsLoadingDetails}"/>
+                <Border Classes="surface" Padding="18"
+                        IsVisible="{Binding !Inventory.HasSelectedIngredient}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Select an ingredient to manage its stock" Classes="section"/>
+                        <TextBlock Text="Choose an ingredient above. If the list is empty, create one in Ingredients first."
+                                   Classes="secondary" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <StackPanel Spacing="12" IsVisible="{Binding Inventory.HasSelectedIngredient}">
 
                 <!-- Stock information -->
                 <Border Classes="surface"
@@ -888,6 +920,7 @@
                 </Border>
 
 </StackPanel>
+            </StackPanel>
         </ScrollViewer>
     </TabItem>
     <TabItem Header="Menu">
@@ -898,6 +931,9 @@
               <TextBlock Text="Menu Items"  Classes="section"/>
               <Button Content="Refresh menu and ingredients" Command="{Binding Menu.LoadCommand}"/>
             </StackPanel>
+            <TextBlock Text="No menu items yet. Create your first menu item in the editor."
+                       Classes="secondary" TextWrapping="Wrap" Margin="10"
+                       IsVisible="{Binding !Menu.HasItems}"/>
             <ListBox ItemsSource="{Binding Menu.Items}" SelectedItem="{Binding Menu.Selected}">
               <ListBox.ItemTemplate>
                 <DataTemplate>
@@ -999,6 +1035,9 @@
               <TextBox Text="{Binding Orders.Search}" PlaceholderText="Search order number, status or type"/>
               <Button Content="Refresh orders" Command="{Binding Orders.LoadCommand}"/>
             </StackPanel>
+            <TextBlock Text="No orders match this search yet. Create a draft on the right."
+                       Classes="secondary" TextWrapping="Wrap" Margin="10"
+                       IsVisible="{Binding !Orders.HasOrders}"/>
             <ListBox ItemsSource="{Binding Orders.FilteredItems}" SelectedItem="{Binding Orders.SelectedOrder}">
               <ListBox.ItemTemplate>
                 <DataTemplate>
