@@ -57,6 +57,46 @@ namespace Restaurant.DAL.Migrations
                     b.HasIndex("RecipeId", "IngredientId").IsUnique();
                     b.ToTable("RecipeIngredients", null, t => t.HasCheckConstraint("CK_RecipeIngredients_Quantity", "\"QuantityBaseUnits\" > 0"));
                 });
+            modelBuilder.Entity("Restaurant.DAL.Entities.RestaurantOrder", b =>
+                {
+                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("TEXT");
+                    b.Property<DateTime?>("InventoryConsumedAtUtc").HasColumnType("TEXT");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("TEXT");
+                    b.Property<string>("OrderNumber").IsRequired().HasMaxLength(40).HasColumnType("TEXT");
+                    b.Property<int>("Status").HasColumnType("INTEGER");
+                    b.Property<long>("SubtotalMinorUnits").HasColumnType("INTEGER");
+                    b.Property<long>("TotalMinorUnits").HasColumnType("INTEGER");
+                    b.Property<int>("Type").HasColumnType("INTEGER");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("TEXT");
+                    b.HasKey("Id");
+                    b.HasIndex("OrderNumber").IsUnique();
+                    b.HasIndex("Status", "CreatedAtUtc");
+                    b.ToTable("Orders", null, t =>
+                    {
+                        t.HasCheckConstraint("CK_Orders_Totals", "\"SubtotalMinorUnits\" >= 0 AND \"TotalMinorUnits\" >= 0 AND \"TotalMinorUnits\" = \"SubtotalMinorUnits\"");
+                        t.HasCheckConstraint("CK_Orders_Status", "\"Status\" BETWEEN 1 AND 6");
+                        t.HasCheckConstraint("CK_Orders_Type", "\"Type\" IN (1,2)");
+                    });
+                });
+            modelBuilder.Entity("Restaurant.DAL.Entities.RestaurantOrderLine", b =>
+                {
+                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<long>("OrderId").HasColumnType("INTEGER");
+                    b.Property<int>("MenuItemId").HasColumnType("INTEGER");
+                    b.Property<string>("MenuItemNameSnapshot").IsRequired().HasMaxLength(150).HasColumnType("TEXT");
+                    b.Property<long>("UnitPriceMinorUnitsSnapshot").HasColumnType("INTEGER");
+                    b.Property<int>("Quantity").HasColumnType("INTEGER");
+                    b.Property<long>("LineTotalMinorUnits").HasColumnType("INTEGER");
+                    b.HasKey("Id");
+                    b.HasIndex("MenuItemId");
+                    b.HasIndex("OrderId");
+                    b.ToTable("OrderLines", null, t =>
+                    {
+                        t.HasCheckConstraint("CK_OrderLines_Quantity", "\"Quantity\" > 0");
+                        t.HasCheckConstraint("CK_OrderLines_Prices", "\"UnitPriceMinorUnitsSnapshot\" >= 0 AND \"LineTotalMinorUnits\" >= 0");
+                    });
+                });
             modelBuilder.Entity("Restaurant.DAL.Entities.Ingredient", b =>
                 {
                     b.Property<int>("Id")
@@ -389,6 +429,18 @@ namespace Restaurant.DAL.Migrations
                     b.Navigation("IngredientUnit");
                     b.Navigation("Recipe");
                 });
+            modelBuilder.Entity("Restaurant.DAL.Entities.RestaurantOrderLine", b =>
+                {
+                    b.HasOne("Restaurant.DAL.Entities.MenuItem", "MenuItem").WithMany().HasForeignKey("MenuItemId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("Restaurant.DAL.Entities.RestaurantOrder", "Order").WithMany("Lines").HasForeignKey("OrderId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("MenuItem");
+                    b.Navigation("Order");
+                });
+            modelBuilder.Entity("Restaurant.DAL.Entities.RestaurantOrder", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("Restaurant.DAL.Entities.Ingredient", b =>
                 {
                     b.HasOne("Restaurant.DAL.Entities.Unit", "BaseUnit")
