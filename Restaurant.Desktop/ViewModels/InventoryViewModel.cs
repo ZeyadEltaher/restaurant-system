@@ -832,7 +832,7 @@ public sealed class InventoryViewModel : ViewModelBase
             if (line.PackageCount <= 0 ||
                 line.SelectedUnit is null ||
                 !line.SelectedUnit.IsPackaging ||
-                line.PackageQuantity <= 0 ||
+                line.SelectedUnit.ConversionFactor <= 0 ||
                 line.TotalValue < 0)
             {
                 ErrorMessage = "Check the purchase package group values.";
@@ -852,7 +852,6 @@ public sealed class InventoryViewModel : ViewModelBase
                 {
                     IngredientUnitId = line.SelectedUnit!.IngredientUnitId,
                     PackageCount = line.PackageCount,
-                    PackageQuantity = line.PackageQuantity,
                     TotalValue = line.TotalValue
                 }).ToList()
             };
