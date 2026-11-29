@@ -208,6 +208,9 @@ namespace Restaurant.DAL.Migrations
                     b.Property<int?>("IngredientUnitId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("OrderLineId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("InventoryValueDelta")
                         .HasColumnType("INTEGER");
 
@@ -227,6 +230,8 @@ namespace Restaurant.DAL.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Type");
+
+                    b.HasIndex("OrderLineId", "IngredientId").IsUnique();
 
                     b.HasIndex("IngredientId", "CreatedAtUtc");
 
