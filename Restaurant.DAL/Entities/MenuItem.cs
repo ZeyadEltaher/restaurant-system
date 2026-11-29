@@ -9,5 +9,4 @@ public class MenuItem
     public long PriceMinorUnits { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAtUtc { get; set; }
-    public Recipe? Recipe { get; set; }
 }
