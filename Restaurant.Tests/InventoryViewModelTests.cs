@@ -8,6 +8,47 @@ namespace Restaurant.Tests;
 public class InventoryViewModelTests
 {
     [Fact]
+    public void TransactionSearch_ShouldFilterHistoryByNotesTypeAndPackage()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.Transactions.Add(new InventoryTransactionDto
+        {
+            Id = 1,
+            Type = Restaurant.DAL.Entities.InventoryTransactionType.Waste,
+            UnitName = "Gram",
+            BaseUnitSymbol = "g",
+            BaseQuantityDelta = -2,
+            InventoryValueDelta = -1.5m,
+            Notes = "Spilled flour",
+            StockPackageIds = [100]
+        });
+        viewModel.Transactions.Add(new InventoryTransactionDto
+        {
+            Id = 2,
+            Type = Restaurant.DAL.Entities.InventoryTransactionType.Purchase,
+            UnitName = "Bag",
+            BaseUnitSymbol = "g",
+            BaseQuantityDelta = 10,
+            InventoryValueDelta = 20,
+            Notes = "Supplier receipt",
+            StockPackageIds = [200]
+        });
+
+        viewModel.TransactionSearchText = "spilled";
+
+        var filtered = Assert.Single(viewModel.FilteredTransactions);
+        Assert.Equal(1, filtered.Id);
+
+        viewModel.TransactionSearchText = "#200";
+        Assert.Single(viewModel.FilteredTransactions);
+        Assert.Equal(2, viewModel.FilteredTransactions[0].Id);
+
+        viewModel.TransactionSearchText = string.Empty;
+        Assert.Equal(2, viewModel.FilteredTransactions.Count);
+    }
+
+    [Fact]
     public void SelectingIngredient_ShouldLoadPackagingUnitsOnly()
     {
         var ingredientService = new FakeIngredientService
