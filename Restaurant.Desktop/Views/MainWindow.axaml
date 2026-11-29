@@ -109,11 +109,11 @@
                     <TextBlock Text="{Binding Ingredients.SelectedIngredientDetails.BaseUnitName,
                                                StringFormat='Base Unit: {0}'}"/>
 
-                    <TextBlock Text="{Binding Ingredients.SelectedIngredientDetails.StockQuantity,
+                    <TextBlock Text="{Binding Ingredients.SelectedIngredientDetails.StockQuantityDisplay,
                                                StringFormat='Stock Quantity: {0}'}"/>
 
-                    <TextBlock Text="{Binding Ingredients.SelectedIngredientDetails.InventoryValue,
-                                               StringFormat='Inventory Value: {0}'}"/>
+                    <TextBlock Text="{Binding Ingredients.SelectedIngredientDetails.InventoryValueDisplay,
+                                               StringFormat='Inventory Value: {0} EGP'}"/>
 
                     <TextBlock Text="Edit Name" FontWeight="Bold"/>
                     <TextBox Text="{Binding Ingredients.EditName}"/>
@@ -502,8 +502,8 @@
                                             <TextBlock Text="{Binding IsPackaging,
                                                        StringFormat='Packaging: {0}'}"/>
 
-                                            <TextBlock Text="{Binding StockQuantity,
-                                                       StringFormat='Stock (raw): {0}'}"/>
+                                            <TextBlock Text="{Binding StockQuantityDisplay,
+                                                       StringFormat='Stock: {0}'}"/>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
