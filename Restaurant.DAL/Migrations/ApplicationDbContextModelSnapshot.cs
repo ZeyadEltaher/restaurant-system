@@ -22,6 +22,7 @@ namespace Restaurant.DAL.Migrations
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
                     b.Property<DateTime>("CreatedAtUtc").HasColumnType("TEXT");
                     b.Property<string>("Description").HasMaxLength(1000).HasColumnType("TEXT");
+                    b.Property<string>("ImagePath").HasMaxLength(500).HasColumnType("TEXT");
                     b.Property<bool>("IsActive").ValueGeneratedOnAdd().HasColumnType("INTEGER").HasDefaultValue(true);
                     b.Property<string>("Name").IsRequired().HasMaxLength(150).HasColumnType("TEXT");
                     b.Property<long>("PriceMinorUnits").HasColumnType("INTEGER");
