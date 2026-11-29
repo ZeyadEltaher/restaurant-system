@@ -22,18 +22,10 @@ public partial class LinkOrderConsumption : Migration
             columns: new[] { "OrderLineId", "IngredientId" },
             unique: true);
 
-        migrationBuilder.AddForeignKey(
-            name: "FK_InventoryTransactions_OrderLines_OrderLineId",
-            table: "InventoryTransactions",
-            column: "OrderLineId",
-            principalTable: "OrderLines",
-            principalColumn: "Id",
-            onDelete: ReferentialAction.Restrict);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropForeignKey("FK_InventoryTransactions_OrderLines_OrderLineId", "InventoryTransactions");
         migrationBuilder.DropIndex("IX_InventoryTransactions_OrderLineId_IngredientId", "InventoryTransactions");
         migrationBuilder.DropColumn("OrderLineId", "InventoryTransactions");
     }
