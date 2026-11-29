@@ -109,6 +109,7 @@ public sealed class InventoryViewModel : ViewModelBase
     public IRelayCommand ChangeStockSourceCommand { get; }
 
     public event EventHandler? ChangeStockSourceRequested;
+    public event EventHandler? InventoryDataChanged;
 
     public string? ShortageWarningMessage
     {
@@ -348,6 +349,7 @@ public sealed class InventoryViewModel : ViewModelBase
                 ErrorMessage = history.Message;
             }
 
+            InventoryDataChanged?.Invoke(this, EventArgs.Empty);
             Console.WriteLine(
                 $"[Inventory] Loaded details for {ingredient.Name}.");
         }
