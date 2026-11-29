@@ -585,7 +585,8 @@ public class InventoryService : IInventoryService
             dto.BaseQuantity,
             dto.Notes,
             InventoryTransactionType.Consumption,
-            "consumption");
+            "consumption",
+            dto.OrderLineId);
     }
 
     public Task<Result> WasteAsync(WasteIngredientDto dto)
@@ -605,7 +606,8 @@ public class InventoryService : IInventoryService
         decimal baseQuantity,
         string? operationNotes,
         InventoryTransactionType transactionType,
-        string operationName)
+        string operationName,
+        long? orderLineId = null)
     {
         if (ingredientId <= 0)
             return Result.Failure("Invalid ingredient ID.");
@@ -628,6 +630,14 @@ public class InventoryService : IInventoryService
         catch (OverflowException)
         {
             return Result.Failure($"{operationName} quantity is too large.");
+        }
+
+        if (orderLineId.HasValue)
+        {
+            if (orderLineId.Value <= 0)
+                return Result.Failure("Invalid order line id.");
+            if (await _unitOfWork.Inventory.HasOrderLineConsumptionAsync(orderLineId.Value, ingredientId))
+                return Result.Success("This order line ingredient was already consumed.");
         }
 
         var ingredient = await _unitOfWork.Inventory.GetForInventoryUpdateAsync(ingredientId);
@@ -697,6 +707,7 @@ public class InventoryService : IInventoryService
         {
             IngredientId = ingredient.Id,
             IngredientUnitId = inputUnit.Id,
+            OrderLineId = orderLineId,
             Type = transactionType,
             UnitQuantityDelta = unitQuantityDelta,
             QuantityDelta = -scaledBaseQuantity,
