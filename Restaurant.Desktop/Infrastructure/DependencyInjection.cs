@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<IUnitService, UnitService>();
         services.AddScoped<IMenuService, MenuService>();
+        services.AddScoped<IOrderService, OrderService>();
 
         services.AddTransient<IngredientsViewModel>();
         services.AddTransient<UnitsViewModel>();
