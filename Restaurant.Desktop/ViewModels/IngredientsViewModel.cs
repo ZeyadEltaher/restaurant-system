@@ -12,6 +12,7 @@ namespace Restaurant.Desktop.ViewModels;
 public sealed class IngredientsViewModel : ViewModelBase
 {
     private readonly IIngredientService _ingredientService;
+    private readonly IUnitService _unitService;
 
     private bool _isLoading;
     private bool _isBusy;
@@ -35,13 +36,14 @@ public sealed class IngredientsViewModel : ViewModelBase
     private StockPackageDto? _selectedSourcePackage;
     private bool _isSourceChangePending;
 
-    private int _addUnitId;
+    private string _addUnitName = string.Empty;
     private decimal _conversionFactor = 1;
     private bool _isPackaging;
 
-    public IngredientsViewModel(IIngredientService ingredientService)
+    public IngredientsViewModel(IIngredientService ingredientService, IUnitService unitService)
     {
         _ingredientService = ingredientService;
+        _unitService = unitService;
 
         LoadCommand = new AsyncRelayCommand(LoadAsync);
         CreateCommand = new AsyncRelayCommand(CreateAsync);
@@ -176,10 +178,10 @@ public sealed class IngredientsViewModel : ViewModelBase
         set => SetProperty(ref _editName, value);
     }
 
-    public int AddUnitId
+    public string AddUnitName
     {
-        get => _addUnitId;
-        set => SetProperty(ref _addUnitId, value);
+        get => _addUnitName;
+        set => SetProperty(ref _addUnitName, value);
     }
 
     public decimal ConversionFactor
@@ -424,15 +426,57 @@ public sealed class IngredientsViewModel : ViewModelBase
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(AddUnitName))
+        {
+            ErrorMessage = "Unit name is required.";
+            return;
+        }
+
+        var unitName = AddUnitName.Trim();
+        if (unitName.Length > 100)
+        {
+            ErrorMessage = "Unit name cannot exceed 100 characters.";
+            return;
+        }
+
         IsBusy = true;
 
         try
         {
+            var unitsResult = await _unitService.GetAllAsync();
+            if (!unitsResult.IsSuccess)
+            {
+                ErrorMessage = unitsResult.Message;
+                return;
+            }
+
+            var existingUnit = (unitsResult.Data ?? [])
+                .FirstOrDefault(x => string.Equals(x.Name.Trim(), unitName,
+                    StringComparison.OrdinalIgnoreCase));
+
+            int unitId;
+            if (existingUnit is not null)
+            {
+                unitId = existingUnit.Id;
+            }
+            else
+            {
+                var symbol = unitName.Length <= 20 ? unitName : unitName[..20];
+                var createUnitResult = await _unitService.CreateAsync(
+                    new CreateUnitDto { Name = unitName, Symbol = symbol });
+                if (!createUnitResult.IsSuccess)
+                {
+                    ErrorMessage = createUnitResult.Message;
+                    return;
+                }
+                unitId = createUnitResult.Data;
+            }
+
             var result = await _ingredientService.AddUnitAsync(
                 new AddIngredientUnitDto
                 {
                     IngredientId = SelectedIngredient.Id,
-                    UnitId = AddUnitId,
+                    UnitId = unitId,
                     ConversionFactor = ConversionFactor,
                     IsPackaging = IsPackaging
                 });
@@ -445,6 +489,7 @@ public sealed class IngredientsViewModel : ViewModelBase
 
             SuccessMessage = result.Message;
 
+            AddUnitName = string.Empty;
             ConversionFactor = 1;
             IsPackaging = false;
 
