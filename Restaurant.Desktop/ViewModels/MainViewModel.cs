@@ -9,6 +9,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private readonly IServiceScope _ingredientsScope;
     private readonly IServiceScope _unitsScope;
     private readonly IServiceScope _inventoryScope;
+    private readonly IServiceScope _menuScope;
     private string? _startupError;
     private int _selectedTabIndex;
     private bool _isSyncingIngredientSelection;
@@ -16,6 +17,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     public IngredientsViewModel Ingredients { get; }
     public UnitsViewModel Units { get; }
     public InventoryViewModel Inventory { get; }
+    public MenuViewModel Menu { get; }
 
     public string? StartupError
     {
@@ -40,12 +42,15 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         _ingredientsScope = scopeFactory.CreateScope();
         _unitsScope = scopeFactory.CreateScope();
         _inventoryScope = scopeFactory.CreateScope();
+        _menuScope = scopeFactory.CreateScope();
 
         Ingredients = _ingredientsScope.ServiceProvider
             .GetRequiredService<IngredientsViewModel>();
 
         Units = _unitsScope.ServiceProvider
             .GetRequiredService<UnitsViewModel>();
+
+        Menu = _menuScope.ServiceProvider.GetRequiredService<MenuViewModel>();
 
         Inventory = _inventoryScope.ServiceProvider
             .GetRequiredService<InventoryViewModel>();
@@ -99,6 +104,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        _menuScope.Dispose();
         _inventoryScope.Dispose();
         _unitsScope.Dispose();
         _ingredientsScope.Dispose();
