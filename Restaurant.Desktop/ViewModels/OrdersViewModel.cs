@@ -1,6 +1,8 @@
+using System;
 using System.Collections.ObjectModel;
-using System.Threading.Tasks;
 using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Restaurant.BLL.DTOs;
 using Restaurant.BLL.Services.Interfaces;
@@ -11,26 +13,35 @@ public sealed class OrdersViewModel : ViewModelBase
 {
     private readonly IOrderService _orders;
     private readonly IMenuService _menu;
-    private string _notes = "", _quantity = "1", _error = "", _success = "";
-    private int _type = 1;
+    private string _notes = "", _quantity = "1", _error = "", _success = "", _search = "";
+    private int _type;
+    private long? _editingOrderId;
     private MenuItemDto? _selectedMenuItem;
     private OrderDto? _selectedOrder;
+    private OrderCartLineViewModel? _selectedCartLine;
     private bool _busy;
 
     public ObservableCollection<MenuItemDto> MenuItems { get; } = [];
     public ObservableCollection<OrderDto> Items { get; } = [];
-    public ObservableCollection<SaveOrderLineDto> Cart { get; } = [];
+    public ObservableCollection<OrderDto> FilteredItems { get; } = [];
+    public ObservableCollection<OrderCartLineViewModel> Cart { get; } = [];
     public string Notes { get => _notes; set => SetProperty(ref _notes, value); }
     public string Quantity { get => _quantity; set => SetProperty(ref _quantity, value); }
+    public string Search { get => _search; set { if (SetProperty(ref _search, value)) ApplyFilter(); } }
     public string Error { get => _error; private set => SetProperty(ref _error, value); }
     public string Success { get => _success; private set => SetProperty(ref _success, value); }
     public int Type { get => _type; set => SetProperty(ref _type, value); }
     public bool IsBusy { get => _busy; private set => SetProperty(ref _busy, value); }
+    public long CartTotalMinorUnits => Cart.Sum(x => (long)x.Quantity * x.UnitPriceMinorUnits);
+    public string CartTotalDisplay => $"{CartTotalMinorUnits / 100m:0.00} EGP";
     public MenuItemDto? SelectedMenuItem { get => _selectedMenuItem; set => SetProperty(ref _selectedMenuItem, value); }
+    public OrderCartLineViewModel? SelectedCartLine { get => _selectedCartLine; set => SetProperty(ref _selectedCartLine, value); }
     public OrderDto? SelectedOrder { get => _selectedOrder; set => SetProperty(ref _selectedOrder, value); }
     public IAsyncRelayCommand LoadCommand { get; }
     public IRelayCommand AddLineCommand { get; }
     public IRelayCommand RemoveCartCommand { get; }
+    public IRelayCommand EditSelectedCommand { get; }
+    public IRelayCommand NewDraftCommand { get; }
     public IAsyncRelayCommand SaveCommand { get; }
     public IAsyncRelayCommand ConfirmCommand { get; }
     public IAsyncRelayCommand PrepareCommand { get; }
@@ -44,6 +55,8 @@ public sealed class OrdersViewModel : ViewModelBase
         LoadCommand = new AsyncRelayCommand(LoadAsync);
         AddLineCommand = new RelayCommand(AddLine);
         RemoveCartCommand = new RelayCommand(RemoveCart);
+        EditSelectedCommand = new RelayCommand(EditSelected);
+        NewDraftCommand = new RelayCommand(NewDraft);
         SaveCommand = new AsyncRelayCommand(SaveAsync);
         ConfirmCommand = Transition("Confirmed");
         PrepareCommand = Transition("Preparing");
@@ -66,6 +79,7 @@ public sealed class OrdersViewModel : ViewModelBase
             if (!orders.IsSuccess) { Error = orders.Message ?? "Orders load failed."; return; }
             Items.Clear();
             foreach (var order in orders.Data ?? []) Items.Add(order);
+            ApplyFilter();
         }
         catch (Exception ex) { Error = ex.Message; }
         finally { IsBusy = false; }
@@ -77,22 +91,56 @@ public sealed class OrdersViewModel : ViewModelBase
         if (SelectedMenuItem is null || !int.TryParse(Quantity, NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count <= 0)
         { Error = "Choose an active menu item and enter a positive whole quantity."; return; }
         var existing = Cart.FirstOrDefault(x => x.MenuItemId == SelectedMenuItem.Id);
-        if (existing is null) Cart.Add(new SaveOrderLineDto { MenuItemId = SelectedMenuItem.Id, Quantity = count });
+        if (existing is null) Cart.Add(new OrderCartLineViewModel(SelectedMenuItem.Id, SelectedMenuItem.Name, SelectedMenuItem.PriceMinorUnits, count));
         else
         {
             try { existing.Quantity = checked(existing.Quantity + count); }
-            catch (OverflowException) { Error = "Quantity is too large."; }
+            catch (OverflowException) { Error = "Quantity is too large."; return; }
         }
+        OnPropertyChanged(nameof(CartTotalMinorUnits));
+        OnPropertyChanged(nameof(CartTotalDisplay));
         Quantity = "1";
     }
 
     private void RemoveCart()
     {
-        if (SelectedMenuItem is not null)
-        {
-            var line = Cart.FirstOrDefault(x => x.MenuItemId == SelectedMenuItem.Id);
-            if (line is not null) Cart.Remove(line);
-        }
+        if (SelectedCartLine is not null) Cart.Remove(SelectedCartLine);
+        SelectedCartLine = null;
+        OnPropertyChanged(nameof(CartTotalMinorUnits));
+        OnPropertyChanged(nameof(CartTotalDisplay));
+    }
+
+    private void EditSelected()
+    {
+        if (SelectedOrder is null || SelectedOrder.Status != "Draft") { Error = "Only a draft order can be edited."; return; }
+        _editingOrderId = SelectedOrder.Id;
+        Notes = SelectedOrder.Notes ?? "";
+        Type = SelectedOrder.Type == "DineIn" ? 0 : 1;
+        Cart.Clear();
+        foreach (var line in SelectedOrder.Lines)
+            Cart.Add(new OrderCartLineViewModel(line.MenuItemId, line.MenuItemName, line.UnitPriceMinorUnits, line.Quantity));
+        Success = $"Editing {SelectedOrder.OrderNumber}.";
+        Error = "";
+        OnPropertyChanged(nameof(CartTotalMinorUnits));
+        OnPropertyChanged(nameof(CartTotalDisplay));
+    }
+
+    private void NewDraft()
+    {
+        _editingOrderId = null; Cart.Clear(); Notes = ""; Type = 0; Success = ""; Error = "";
+        OnPropertyChanged(nameof(CartTotalMinorUnits));
+        OnPropertyChanged(nameof(CartTotalDisplay));
+    }
+
+    private void ApplyFilter()
+    {
+        var query = Search.Trim();
+        FilteredItems.Clear();
+        foreach (var order in Items.Where(x => string.IsNullOrWhiteSpace(query)
+            || x.OrderNumber.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || x.Status.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || x.Type.Contains(query, StringComparison.OrdinalIgnoreCase)))
+            FilteredItems.Add(order);
     }
 
     private async Task SaveAsync()
@@ -101,11 +149,19 @@ public sealed class OrdersViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var result = await _orders.SaveDraftAsync(new SaveOrderDto { Type = Type + 1, Notes = Notes, Lines = Cart.ToList() });
+            var result = await _orders.SaveDraftAsync(new SaveOrderDto
+            {
+                Id = _editingOrderId,
+                Type = Type + 1,
+                Notes = Notes,
+                Lines = Cart.Select(x => new SaveOrderLineDto { MenuItemId = x.MenuItemId, Quantity = x.Quantity }).ToList()
+            });
             if (!result.IsSuccess) { Error = result.Message ?? "Order save failed."; return; }
             Success = $"Draft {result.Data!.OrderNumber} saved.";
-            Cart.Clear(); Notes = ""; await LoadAsync();
+            _editingOrderId = null; Cart.Clear(); Notes = ""; await LoadAsync();
             SelectedOrder = Items.FirstOrDefault(x => x.Id == result.Data.Id);
+            OnPropertyChanged(nameof(CartTotalMinorUnits));
+            OnPropertyChanged(nameof(CartTotalDisplay));
         }
         catch (Exception ex) { Error = ex.Message; }
         finally { IsBusy = false; }
@@ -117,11 +173,26 @@ public sealed class OrdersViewModel : ViewModelBase
         IsBusy = true; Error = Success = "";
         try
         {
-            var result = await _orders.TransitionAsync(SelectedOrder.Id, status);
+            var id = SelectedOrder.Id;
+            var result = await _orders.TransitionAsync(id, status);
             if (!result.IsSuccess) Error = result.Message ?? "Status update failed.";
-            else { Success = result.Message ?? "Order updated."; await LoadAsync(); SelectedOrder = Items.FirstOrDefault(x => x.Id == SelectedOrder.Id); }
+            else { Success = result.Message ?? "Order updated."; await LoadAsync(); SelectedOrder = Items.FirstOrDefault(x => x.Id == id); }
         }
         catch (Exception ex) { Error = ex.Message; }
         finally { IsBusy = false; }
     });
+}
+
+public sealed class OrderCartLineViewModel : ViewModelBase
+{
+    private int _quantity;
+    public int MenuItemId { get; }
+    public string MenuItemName { get; }
+    public long UnitPriceMinorUnits { get; }
+    public int Quantity { get => _quantity; set => SetProperty(ref _quantity, value); }
+    public long LineTotalMinorUnits => (long)Quantity * UnitPriceMinorUnits;
+    public string UnitPriceDisplay => $"{UnitPriceMinorUnits / 100m:0.00} EGP";
+    public string LineTotalDisplay => $"{LineTotalMinorUnits / 100m:0.00} EGP";
+    public OrderCartLineViewModel(int menuItemId, string name, long unitPriceMinorUnits, int quantity)
+    { MenuItemId = menuItemId; MenuItemName = name; UnitPriceMinorUnits = unitPriceMinorUnits; _quantity = quantity; }
 }
