@@ -17,6 +17,46 @@ namespace Restaurant.DAL.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("Restaurant.DAL.Entities.MenuItem", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("TEXT");
+                    b.Property<string>("Description").HasMaxLength(1000).HasColumnType("TEXT");
+                    b.Property<bool>("IsActive").ValueGeneratedOnAdd().HasColumnType("INTEGER").HasDefaultValue(true);
+                    b.Property<string>("Name").IsRequired().HasMaxLength(150).HasColumnType("TEXT");
+                    b.Property<long>("PriceMinorUnits").HasColumnType("INTEGER");
+                    b.HasKey("Id");
+                    b.HasIndex("Name").IsUnique();
+                    b.ToTable("MenuItems", null, t => t.HasCheckConstraint("CK_MenuItems_Price", "\"PriceMinorUnits\" >= 0"));
+                });
+            modelBuilder.Entity("Restaurant.DAL.Entities.Recipe", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<int>("MenuItemId").HasColumnType("INTEGER");
+                    b.Property<string>("Instructions").HasMaxLength(4000).HasColumnType("TEXT");
+                    b.Property<DateTime>("UpdatedAtUtc").HasColumnType("TEXT");
+                    b.Property<int>("YieldServings").HasColumnType("INTEGER");
+                    b.HasKey("Id");
+                    b.HasIndex("MenuItemId").IsUnique();
+                    b.ToTable("Recipes", null, t => t.HasCheckConstraint("CK_Recipes_Yield", "\"YieldServings\" > 0"));
+                });
+            modelBuilder.Entity("Restaurant.DAL.Entities.RecipeIngredient", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("INTEGER");
+                    b.Property<long>("ConversionFactorSnapshot").HasColumnType("INTEGER");
+                    b.Property<int>("IngredientId").HasColumnType("INTEGER");
+                    b.Property<int>("IngredientUnitId").HasColumnType("INTEGER");
+                    b.Property<bool>("IsOptional").HasColumnType("INTEGER");
+                    b.Property<string>("PreparationNote").HasMaxLength(500).HasColumnType("TEXT");
+                    b.Property<long>("QuantityBaseUnits").HasColumnType("INTEGER");
+                    b.Property<long>("UnitQuantityScaled").HasColumnType("INTEGER");
+                    b.Property<int>("RecipeId").HasColumnType("INTEGER");
+                    b.HasKey("Id");
+                    b.HasIndex("IngredientId");
+                    b.HasIndex("IngredientUnitId");
+                    b.HasIndex("RecipeId", "IngredientId").IsUnique();
+                    b.ToTable("RecipeIngredients", null, t => t.HasCheckConstraint("CK_RecipeIngredients_Quantity", "\"QuantityBaseUnits\" > 0"));
+                });
             modelBuilder.Entity("Restaurant.DAL.Entities.Ingredient", b =>
                 {
                     b.Property<int>("Id")
@@ -332,6 +372,26 @@ namespace Restaurant.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Restaurant.DAL.Entities.MenuItem", b =>
+                {
+                    b.HasOne("Restaurant.DAL.Entities.Recipe", "Recipe").WithOne("MenuItem").HasForeignKey("Restaurant.DAL.Entities.Recipe", "MenuItemId").OnDelete(DeleteBehavior.Restrict);
+                    b.Navigation("Recipe");
+                });
+            modelBuilder.Entity("Restaurant.DAL.Entities.Recipe", b =>
+                {
+                    b.HasOne("Restaurant.DAL.Entities.MenuItem", "MenuItem").WithOne("Recipe").HasForeignKey("Restaurant.DAL.Entities.Recipe", "MenuItemId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.Navigation("MenuItem");
+                    b.Navigation("Ingredients");
+                });
+            modelBuilder.Entity("Restaurant.DAL.Entities.RecipeIngredient", b =>
+                {
+                    b.HasOne("Restaurant.DAL.Entities.Ingredient", "Ingredient").WithMany().HasForeignKey("IngredientId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("Restaurant.DAL.Entities.IngredientUnit", "IngredientUnit").WithMany().HasForeignKey("IngredientUnitId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                    b.HasOne("Restaurant.DAL.Entities.Recipe", "Recipe").WithMany("Ingredients").HasForeignKey("RecipeId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Ingredient");
+                    b.Navigation("IngredientUnit");
+                    b.Navigation("Recipe");
+                });
             modelBuilder.Entity("Restaurant.DAL.Entities.Ingredient", b =>
                 {
                     b.HasOne("Restaurant.DAL.Entities.Unit", "BaseUnit")
