@@ -45,6 +45,8 @@ public class InventoryRepository : IInventoryRepository
             .Where(x => x.IngredientId == ingredientId)
             .Include(x => x.IngredientUnit)
                 .ThenInclude(x => x!.Unit)
+            .Include(x => x.Ingredient)
+                .ThenInclude(x => x.BaseUnit)
             .Include(x => x.PackageMovements)
             .OrderByDescending(x => x.CreatedAtUtc)
             .ThenByDescending(x => x.Id)
