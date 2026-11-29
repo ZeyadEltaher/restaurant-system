@@ -156,7 +156,7 @@ public class IngredientsViewModelTests
         Assert.Equal("Large scoop", unitService.CreatedDto?.Name);
         Assert.Equal("Large scoop", unitService.CreatedDto?.Symbol);
         Assert.Equal(99, ingredientService.AddedUnitDto?.UnitId);
-        Assert.Equal("Large scoop", viewModel.AddUnitName);
+        Assert.Equal(string.Empty, viewModel.AddUnitName);
         Assert.Null(viewModel.ErrorMessage);
     }
 
