@@ -512,7 +512,6 @@ public partial class InventoryServiceTests
 {
                     IngredientUnitId = database.IngredientUnitId,
                     PackageCount = 1,
-                    PackageQuantity = 3m,
                     TotalValue = 300m
                 },
                 new PurchaseStockLineDto
