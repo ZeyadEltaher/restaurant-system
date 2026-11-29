@@ -12,7 +12,7 @@ public sealed class RecipeIngredientRowViewModel : ObservableObject
     private string _quantity = "1";
     private bool _isOptional;
     private string _preparationNote = string.Empty;
-    public event EventHandler? IngredientChanged;
+    public int UnitLoadVersion { get; set; }\n    public event EventHandler? IngredientChanged;
     public ObservableCollection<IngredientUnitDto> Units { get; } = [];
     public IngredientListDto? SelectedIngredient { get => _selectedIngredient; set { if (SetProperty(ref _selectedIngredient, value)) IngredientChanged?.Invoke(this, EventArgs.Empty); } }
     public IngredientUnitDto? SelectedUnit { get => _selectedUnit; set => SetProperty(ref _selectedUnit, value); }
