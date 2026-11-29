@@ -162,7 +162,7 @@ public partial class InventoryServiceTests
         var balance = await database.Context.StockBalances
             .SingleAsync(x => x.IngredientId == database.IngredientId);
 
-        Assert.Equal(2_000_000, balance.Quantity);
+        Assert.Equal(4_000_000, balance.Quantity);
         Assert.Equal(20_000, balance.InventoryValue);
 
         Assert.Empty(
@@ -210,11 +210,11 @@ public partial class InventoryServiceTests
                 .ThenInclude(x => x.StockBalance)
             .SingleAsync(x => x.Id == database.IngredientId);
 
-        Assert.Equal(4_000_000, ingredient.StockBalance!.Quantity);
+        Assert.Equal(7_000_000, ingredient.StockBalance!.Quantity);
         Assert.Equal(50_000, ingredient.StockBalance.InventoryValue);
 
         Assert.Equal(
-            3_000_000,
+            6_000_000,
             ingredient.Units.Single(x => x.Id == database.IngredientUnitId)
                 .StockBalance!.Quantity);
 
@@ -232,7 +232,7 @@ public partial class InventoryServiceTests
         Assert.All(transactions, x =>
             Assert.Equal(InventoryTransactionType.OpeningStock, x.Type));
 
-        Assert.Equal(3_000_000, transactions[0].QuantityDelta);
+        Assert.Equal(2_000_000, transactions[0].QuantityDelta);
         Assert.Equal(45_000, transactions[0].InventoryValueDelta);
         Assert.Equal(1_000_000, transactions[1].QuantityDelta);
         Assert.Equal(5_000, transactions[1].InventoryValueDelta);
@@ -400,14 +400,12 @@ public partial class InventoryServiceTests
 {
                     IngredientUnitId = database.IngredientUnitId,
                     PackageCount = 1,
-                    PackageQuantity = 3m,
                     TotalValue = 450m
                 },
                 new PurchaseStockLineDto
 {
                     IngredientUnitId = database.SecondaryPackagingIngredientUnitId,
                     PackageCount = 1,
-                    PackageQuantity = 1m,
                     TotalValue = 50m
                 }
             }
@@ -421,11 +419,11 @@ public partial class InventoryServiceTests
                 .ThenInclude(x => x.StockBalance)
             .SingleAsync(x => x.Id == database.IngredientId);
 
-        Assert.Equal(6_000_000, ingredient.StockBalance!.Quantity);
+        Assert.Equal(5_000_000, ingredient.StockBalance!.Quantity);
         Assert.Equal(70_000, ingredient.StockBalance.InventoryValue);
 
         Assert.Equal(
-            4_000_000,
+            3_000_000,
             ingredient.Units.Single(x => x.Id == database.IngredientUnitId)
                 .StockBalance!.Quantity);
 
@@ -482,11 +480,11 @@ public partial class InventoryServiceTests
                 .ThenInclude(x => x.StockBalance)
             .SingleAsync(x => x.Id == database.IngredientId);
 
-        Assert.Equal(1_000_000, ingredient.StockBalance!.Quantity);
+        Assert.Equal(0, ingredient.StockBalance!.Quantity);
         Assert.Equal(45_000, ingredient.StockBalance.InventoryValue);
 
         Assert.Equal(
-            2_000_000,
+            1_000_000,
             ingredient.Units.Single(x => x.Id == database.IngredientUnitId)
                 .StockBalance!.Quantity);
 
@@ -494,7 +492,7 @@ public partial class InventoryServiceTests
             .SingleAsync(x => x.Type == InventoryTransactionType.Purchase);
 
         Assert.Equal(InventoryTransactionType.Purchase, transaction.Type);
-        Assert.Equal(3_000_000, transaction.QuantityDelta);
+        Assert.Equal(2_000_000, transaction.QuantityDelta);
         Assert.Equal(45_000, transaction.InventoryValueDelta);
     }
 
@@ -1037,6 +1035,11 @@ public partial class InventoryServiceTests
             unitStockQuantity: 0,
             inventoryValue: 0);
 
+        var ingredientUnit = await database.Context.IngredientUnits
+            .SingleAsync(x => x.Id == database.IngredientUnitId);
+        ingredientUnit.ConversionFactor = 500_000;
+        await database.Context.SaveChangesAsync();
+
         var result = await database.Service.PurchaseAsync(
             new PurchaseStockDto
             {
@@ -1047,7 +1050,6 @@ public partial class InventoryServiceTests
                     {
                         IngredientUnitId = database.IngredientUnitId,
                         PackageCount = 3,
-                        PackageQuantity = 0.5m,
                         TotalValue = 10.01m
                     }
                 ]
