@@ -72,7 +72,7 @@ public sealed class MenuService : IMenuService
         var ids=dto.Ingredients.Select(x=>x.IngredientId).ToArray();
         var units=dto.Ingredients.Select(x=>x.IngredientUnitId).ToArray();
         var valid=await _db.IngredientUnits.AsNoTracking().Include(x=>x.Ingredient)
-            .Where(x=>ids.Contains(x.IngredientId)&&units.Contains(x.Id)&&x.Ingredient.IsActive)
+            .Where(x=>ids.Contains(x.IngredientId)&&units.Contains(x.Id)&&x.Ingredient.IsActive&&!x.IsPackaging)
             .Select(x=>new {x.Id,x.IngredientId,x.ConversionFactor,x.UnitId,x.Ingredient.Name})
             .ToListAsync();
         if(valid.Count!=dto.Ingredients.Count || dto.Ingredients.Any(input=>!valid.Any(u=>u.Id==input.IngredientUnitId&&u.IngredientId==input.IngredientId)))
