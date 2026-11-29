@@ -10,7 +10,8 @@ namespace Restaurant.BLL.Services.Implementations;
 public sealed class OrderService : IOrderService
 {
     private readonly ApplicationDbContext _db;
-    public OrderService(ApplicationDbContext db) => _db = db;
+    private readonly IInventoryService _inventory;
+    public OrderService(ApplicationDbContext db, IInventoryService inventory) { _db = db; _inventory = inventory; }
 
     public async Task<Result<IReadOnlyList<OrderDto>>> GetOrdersAsync()
     {
@@ -76,21 +77,68 @@ public sealed class OrderService : IOrderService
     {
         if (!Enum.TryParse<OrderStatus>(targetStatus, true, out var target))
             return Result.Failure("Unknown order status.");
-        var order = await _db.Orders.FirstOrDefaultAsync(x => x.Id == orderId);
+        var order = await _db.Orders.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == orderId);
         if (order is null) return Result.Failure("Order not found.");
         var allowed = order.Status switch
         {
             OrderStatus.Draft => target is OrderStatus.Confirmed or OrderStatus.Cancelled,
-            OrderStatus.Confirmed => target is OrderStatus.Preparing or OrderStatus.Cancelled,
-            OrderStatus.Preparing => target is OrderStatus.Ready or OrderStatus.Cancelled,
+            OrderStatus.Confirmed => target is OrderStatus.Preparing,
+            OrderStatus.Preparing => target is OrderStatus.Ready,
             OrderStatus.Ready => target is OrderStatus.Completed,
             _ => false
         };
         if (!allowed) return Result.Failure($"Cannot move an order from {order.Status} to {target}.");
+
+        if (target == OrderStatus.Confirmed && order.InventoryConsumedAtUtc is null)
+        {
+            foreach (var line in order.Lines)
+            {
+                var recipe = await _db.Recipes.AsNoTracking()
+                    .Include(x => x.Ingredients)
+                    .FirstOrDefaultAsync(x => x.MenuItemId == line.MenuItemId);
+                if (recipe is null)
+                    return Result.Failure($"Menu item '{line.MenuItemNameSnapshot}' has no recipe. Add a recipe before confirming the order.");
+
+                foreach (var ingredient in recipe.Ingredients.Where(x => !x.IsOptional))
+                {
+                    long scaledQuantity;
+                    try
+                    {
+                        scaledQuantity = decimal.ToInt64(decimal.Round(
+                            (decimal)ingredient.QuantityBaseUnits * line.Quantity / recipe.YieldServings,
+                            0, MidpointRounding.AwayFromZero));
+                    }
+                    catch (OverflowException)
+                    {
+                        return Result.Failure($"Scaled recipe quantity for '{line.MenuItemNameSnapshot}' exceeds the supported range.");
+                    }
+                    if (scaledQuantity <= 0)
+                        return Result.Failure($"Scaled recipe quantity for '{line.MenuItemNameSnapshot}' is below supported precision.");
+
+                    var consumed = await _inventory.ConsumeAsync(new ConsumeIngredientDto
+                    {
+                        IngredientId = ingredient.IngredientId,
+                        IngredientUnitId = ingredient.IngredientUnitId,
+                        BaseQuantity = scaledQuantity / (decimal)InventoryPrecision.QuantityScale,
+                        OrderLineId = line.Id,
+                        Notes = $"Order {order.OrderNumber}, line {line.Id}"
+                    });
+                    if (!consumed.IsSuccess)
+                        return Result.Failure($"Could not consume recipe for {line.MenuItemNameSnapshot}: {consumed.Message}");
+                }
+            }
+
+            // InventoryService saves and clears the shared DbContext through UnitOfWork.
+            order = await _db.Orders.Include(x => x.Lines).FirstAsync(x => x.Id == orderId);
+            order.InventoryConsumedAtUtc = DateTime.UtcNow;
+        }
+
         order.Status = target;
         order.UpdatedAtUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync();
-        return Result.Success("Order status updated.");
+        return Result.Success(target == OrderStatus.Confirmed
+            ? "Order confirmed and recipe ingredients consumed."
+            : "Order status updated.");
     }
 
     private static OrderDto Map(RestaurantOrder x) => new()
