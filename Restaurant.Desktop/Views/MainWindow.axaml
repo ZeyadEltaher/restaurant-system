@@ -3,13 +3,13 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:Class="Restaurant.Desktop.Views.MainWindow"
     x:CompileBindings="False"
-    Title="Restaurant - Ingredients"
-    Width="1100"
-    Height="750"
-    MinWidth="850"
-    MinHeight="600">
+    Title="Restaurant Management"
+    Width="1440"
+    Height="920"
+    MinWidth="1100"
+    MinHeight="720">
 
-    <TabControl Margin="12">
+    <Grid RowDefinitions="Auto,*" Margin="12" RowSpacing="10">\n    <Border Grid.Row="0" Background="#173F43" CornerRadius="8" Padding="14" IsVisible="{Binding StartupError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">\n        <TextBlock Text="{Binding StartupError}" Foreground="White" TextWrapping="Wrap"/>\n    </Border>\n    <TabControl Grid.Row="1">
     <TabItem Header="Ingredients">
         <Grid RowDefinitions="Auto,*" Margin="20">
         <StackPanel Grid.Row="0" Spacing="10">
