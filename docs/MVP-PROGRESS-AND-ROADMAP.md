@@ -216,6 +216,8 @@ A prior read-only SQLite review reported integrity_check OK and zero foreign-key
 ## 9. Test files present
 
 - DatabaseMigrationTests
+- MenuServiceTests
+- OrderServiceTests
 - IngredientsViewModelTests
 - InventoryServiceTests
 - InventoryValuationTests
@@ -228,10 +230,9 @@ Test coverage exists, but pass/fail status for current HEAD is not confirmed. Bu
 ## 10. Cleanup performed
 
 Removed the mock/sample ViewModels not wired into the actual application:
-- `Restaurant.Desktop/ViewModels/OrdersViewModel.cs`
-- `Restaurant.Desktop/ViewModels/OverviewViewModel.cs`
+- `Restaurant.Desktop/ViewModels/OverviewViewModel.cs` remains removed as unused demo code. `OrdersViewModel.cs` was reintroduced as the functional Phase 4 workflow, instantiated by MainViewModel and bound to the Orders tab.
 
-They were not instantiated by MainViewModel nor referenced by MainWindow.axaml tabs in the reviewed code; their demo data should not imply functioning Orders or dashboard modules.
+The old sample-only Orders implementation was not retained; its demo data does not imply functioning modules.
 
 The old `project_context.txt` (large stale source snapshot) was removed. This document is now the progress/business-rule record.
 
