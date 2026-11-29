@@ -524,7 +524,16 @@ public sealed class InventoryViewModel : ViewModelBase
             return;
         }
 
-        var baseQuantity = quantity * unit.ConversionFactor;
+        decimal baseQuantity;
+        try
+        {
+            baseQuantity = checked(quantity * unit.ConversionFactor);
+        }
+        catch (OverflowException)
+        {
+            ErrorMessage = "The converted quantity exceeds the supported range.";
+            return;
+        }
 
         // BLL accepts base quantities with at most six decimal places.
         if (baseQuantity <= 0 ||
@@ -542,8 +551,18 @@ public sealed class InventoryViewModel : ViewModelBase
             return;
         }
 
-        var requestedScaledQuantity = decimal.ToInt64(
-            baseQuantity * 1_000_000m);
+        long requestedScaledQuantity;
+        try
+        {
+            requestedScaledQuantity = decimal.ToInt64(
+                baseQuantity * 1_000_000m);
+        }
+        catch (OverflowException)
+        {
+            ErrorMessage = "The requested quantity exceeds the supported range.";
+            return;
+        }
+
         var availableQuantity = Math.Max(0L, currentPackage.RemainingQuantity);
 
         if (!continueDespiteShortage && requestedScaledQuantity > availableQuantity)
@@ -664,10 +683,23 @@ public sealed class InventoryViewModel : ViewModelBase
                 return;
             }
 
-            var requiredQuantity = lines.Sum(line =>
-                line.Quantity * line.SelectedUnit!.ConversionFactor);
-            var requestedScaledQuantity = decimal.ToInt64(
-                requiredQuantity * 1_000_000m);
+            decimal requiredQuantity;
+            long requestedScaledQuantity;
+            try
+            {
+                requiredQuantity = lines.Aggregate(
+                    0m,
+                    (sum, line) => checked(
+                        sum + checked(line.Quantity * line.SelectedUnit!.ConversionFactor)));
+                requestedScaledQuantity = decimal.ToInt64(
+                    requiredQuantity * 1_000_000m);
+            }
+            catch (OverflowException)
+            {
+                ErrorMessage = "The adjustment quantity exceeds the supported range.";
+                return;
+            }
+
             var availableQuantity = Math.Max(0L, currentPackage.RemainingQuantity);
 
             if (!continueDespiteShortage && requestedScaledQuantity > availableQuantity)
