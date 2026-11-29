@@ -7,6 +7,7 @@ public class InventoryTransaction
 
     // Null only for ingredient-wide operations such as BalanceReset.
     public int? IngredientUnitId { get; set; }
+    public long? OrderLineId { get; set; }
 
     public InventoryTransactionType Type { get; set; }
 
