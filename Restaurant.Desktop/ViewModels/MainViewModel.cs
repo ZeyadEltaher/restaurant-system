@@ -17,8 +17,14 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     public string? StartupError
     {
         get => _startupError;
-        set => SetProperty(ref _startupError, value);
+        set
+        {
+            if (SetProperty(ref _startupError, value))
+                OnPropertyChanged(nameof(HasStartupError));
+        }
     }
+
+    public bool HasStartupError => !string.IsNullOrWhiteSpace(StartupError);
 
     public MainViewModel(IServiceScopeFactory scopeFactory)
     {
