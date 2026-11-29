@@ -3,8 +3,14 @@ name: CI
 on:
   push:
     branches:
-      - "**"
+      - mvp/client-ready-inventory
   pull_request:
+    branches:
+      - fix/package-first-valuation
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
