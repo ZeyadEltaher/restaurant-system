@@ -1049,6 +1049,59 @@ public partial class InventoryServiceTests
 
 
     [Fact]
+    public async Task PurchaseReturnAsync_ShouldRejectCurrentStockSource()
+    {
+        await using var database = await TestDatabase.CreateAsync(
+            stockQuantity: 1_000_000,
+            unitStockQuantity: 1_000_000,
+            inventoryValue: 2_000);
+
+        var packageId = await database.Context.Ingredients
+            .Where(x => x.Id == database.IngredientId)
+            .Select(x => x.CurrentStockPackageId)
+            .SingleAsync();
+
+        var result = await database.Service.PurchaseReturnAsync(new PurchaseReturnDto
+        {
+            IngredientId = database.IngredientId,
+            StockPackageId = packageId!.Value
+        });
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("current stock source", result.Message);
+        Assert.Equal(1_000_000, (await database.Context.StockPackages
+            .SingleAsync(x => x.Id == packageId)).RemainingQuantity);
+        Assert.Empty(await database.Context.InventoryTransactions
+            .Where(x => x.Type == InventoryTransactionType.PurchaseReturn)
+            .ToListAsync());
+    }
+
+    [Fact]
+    public async Task PurchaseReturnAsync_ShouldRejectNegativePackageBalance()
+    {
+        await using var database = await TestDatabase.CreateAsync(
+            stockQuantity: -1_000_000,
+            unitStockQuantity: -1_000_000,
+            inventoryValue: 0);
+
+        var packageId = await database.Context.Ingredients
+            .Where(x => x.Id == database.IngredientId)
+            .Select(x => x.CurrentStockPackageId)
+            .SingleAsync();
+
+        var result = await database.Service.PurchaseReturnAsync(new PurchaseReturnDto
+        {
+            IngredientId = database.IngredientId,
+            StockPackageId = packageId!.Value
+        });
+
+        Assert.False(result.IsSuccess);
+        Assert.Empty(await database.Context.InventoryTransactions
+            .Where(x => x.Type == InventoryTransactionType.PurchaseReturn)
+            .ToListAsync());
+    }
+
+    [Fact]
     public async Task PurchaseReturnAsync_ShouldReturnEntireRemainingPackageAndUpdateBothBalances()
     {
         await using var database = await TestDatabase.CreateAsync(
