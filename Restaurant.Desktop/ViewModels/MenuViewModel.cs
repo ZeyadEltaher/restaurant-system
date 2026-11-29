@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Collections.ObjectModel;
+using Avalonia.Media.Imaging;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using Restaurant.BLL.DTOs;
@@ -15,7 +16,8 @@ public sealed class MenuViewModel : ViewModelBase
 {
     private readonly IMenuService _menu;
     private readonly IIngredientService _ingredients;
-    private string _name="",_description="",_price="",_error="",_success="",_yield="1",_instructions="",_scale="1";
+    private string _name="",_description="",_price="",_error="",_success="",_yield="1",_instructions="",_scale="1",_imagePath="";
+    private Bitmap? _imagePreview;
     private MenuItemDto? _selected;
     private bool _active=true,_busy;
     private decimal _cost;
@@ -26,6 +28,9 @@ public sealed class MenuViewModel : ViewModelBase
     public ObservableCollection<RecipeIngredientRowViewModel> RecipeLines { get; }=[];
     public string Name {get=>_name;set=>SetProperty(ref _name,value);}
     public string Description {get=>_description;set=>SetProperty(ref _description,value);}
+    public string ImagePath {get=>_imagePath;private set=>SetProperty(ref _imagePath,value);}
+    public Bitmap? ImagePreview {get=>_imagePreview;private set=>SetProperty(ref _imagePreview,value);}
+    public bool HasImage => ImagePreview is not null;
     public string Price {get=>_price;set=>SetProperty(ref _price,value);}
     public string Error {get=>_error;private set=>SetProperty(ref _error,value);}
     public string Success {get=>_success;private set=>SetProperty(ref _success,value);}
@@ -42,15 +47,17 @@ public sealed class MenuViewModel : ViewModelBase
     public IAsyncRelayCommand LoadCommand {get;}
     public IAsyncRelayCommand SaveCommand {get;}
     public IRelayCommand NewCommand {get;}
+    public IRelayCommand ClearImageCommand {get;}
     public IRelayCommand AddRecipeLineCommand {get;}
     public IRelayCommand<RecipeIngredientRowViewModel> RemoveRecipeLineCommand {get;}
     public IAsyncRelayCommand SaveRecipeCommand {get;}
     public IAsyncRelayCommand ReloadRecipeCommand {get;}
-    public MenuItemDto? Selected {get=>_selected;set{if(!SetProperty(ref _selected,value))return;Name=value?.Name??"";Description=value?.Description??"";Price=value is null?"":(value.PriceMinorUnits/100m).ToString("0.00",CultureInfo.InvariantCulture);IsActive=value?.IsActive??true;RecipeCostMinorUnits=value?.RecipeCostMinorUnits??0;SavedYield=value?.RecipeYieldServings??0;_=LoadSelectedRecipeAsync();}}
-    public MenuViewModel(IMenuService menu,IIngredientService ingredients){_menu=menu;_ingredients=ingredients;LoadCommand=new AsyncRelayCommand(LoadAsync);SaveCommand=new AsyncRelayCommand(SaveAsync);NewCommand=new RelayCommand(NewItem);AddRecipeLineCommand=new RelayCommand(AddRecipeLine);RemoveRecipeLineCommand=new RelayCommand<RecipeIngredientRowViewModel>(x=>{if(x!=null)RecipeLines.Remove(x);RefreshScalePreview();});SaveRecipeCommand=new AsyncRelayCommand(SaveRecipeAsync);ReloadRecipeCommand=new AsyncRelayCommand(LoadSelectedRecipeAsync);_=LoadAsync();}
+    public MenuItemDto? Selected {get=>_selected;set{if(!SetProperty(ref _selected,value))return;Name=value?.Name??"";Description=value?.Description??"";Price=value is null?"":(value.PriceMinorUnits/100m).ToString("0.00",CultureInfo.InvariantCulture);IsActive=value?.IsActive??true;SetImagePath(value?.ImagePath);RecipeCostMinorUnits=value?.RecipeCostMinorUnits??0;SavedYield=value?.RecipeYieldServings??0;_=LoadSelectedRecipeAsync();}}
+    public MenuViewModel(IMenuService menu,IIngredientService ingredients){_menu=menu;_ingredients=ingredients;LoadCommand=new AsyncRelayCommand(LoadAsync);SaveCommand=new AsyncRelayCommand(SaveAsync);NewCommand=new RelayCommand(NewItem);ClearImageCommand=new RelayCommand(()=>SetImagePath(null));AddRecipeLineCommand=new RelayCommand(AddRecipeLine);RemoveRecipeLineCommand=new RelayCommand<RecipeIngredientRowViewModel>(x=>{if(x!=null)RecipeLines.Remove(x);RefreshScalePreview();});SaveRecipeCommand=new AsyncRelayCommand(SaveRecipeAsync);ReloadRecipeCommand=new AsyncRelayCommand(LoadSelectedRecipeAsync);_=LoadAsync();}
     public async Task LoadAsync(){IsBusy=true;Error="";try{var id=Selected?.Id;var r=await _menu.GetMenuAsync();if(!r.IsSuccess){Error=r.Message??"Menu load failed.";return;}Items.Clear();foreach(var x in r.Data??[])Items.Add(x);var ir=await _ingredients.GetAllAsync();if(!ir.IsSuccess){Error=ir.Message??"Ingredient load failed.";return;}AvailableIngredients.Clear();foreach(var x in ir.Data??[])if(x.IsActive)AvailableIngredients.Add(x);if(id.HasValue)Selected=Items.FirstOrDefault(x=>x.Id==id);if(Selected is null&&Items.Count>0)Selected=Items[0];}catch(Exception e){Error=e.Message;}finally{IsBusy=false;}}
-    private void NewItem(){Selected=null;Name=Description=Price="";IsActive=true;RecipeLines.Clear();RecipeYield="1";Instructions="";RecipeCostMinorUnits=0;SavedYield=0;Error=Success="";}
-    private async Task SaveAsync(){Error=Success="";if(string.IsNullOrWhiteSpace(Name)){Error="Menu item name is required.";return;}if(!decimal.TryParse(Price,NumberStyles.Number,CultureInfo.InvariantCulture,out var p)||p<0||p*100!=decimal.Truncate(p*100)||p>long.MaxValue/100m){Error="Enter a non-negative EGP price with up to two decimals.";return;}IsBusy=true;try{var r=await _menu.SaveMenuItemAsync(new SaveMenuItemDto{Id=Selected?.Id,Name=Name,Description=Description,PriceMinorUnits=checked((long)(p*100)),IsActive=IsActive});if(!r.IsSuccess){Error=r.Message??"Save failed.";return;}Success=r.Message??"Saved.";var id=r.Data?.Id;await LoadAsync();Selected=Items.FirstOrDefault(x=>x.Id==id);}catch(Exception e){Error=e.Message;}finally{IsBusy=false;}}
+    public void SetImagePath(string? path){ImagePath=path??"";try{ImagePreview?.Dispose();ImagePreview=!string.IsNullOrWhiteSpace(path)&&System.IO.File.Exists(path)?new Bitmap(path):null;}catch{ImagePreview=null;}OnPropertyChanged(nameof(HasImage));}
+    private void NewItem(){Selected=null;Name=Description=Price="";IsActive=true;SetImagePath(null);RecipeLines.Clear();RecipeYield="1";Instructions="";RecipeCostMinorUnits=0;SavedYield=0;Error=Success="";}
+    private async Task SaveAsync(){Error=Success="";if(string.IsNullOrWhiteSpace(Name)){Error="Menu item name is required.";return;}if(!decimal.TryParse(Price,NumberStyles.Number,CultureInfo.InvariantCulture,out var p)||p<0||p*100!=decimal.Truncate(p*100)||p>long.MaxValue/100m){Error="Enter a non-negative EGP price with up to two decimals.";return;}IsBusy=true;try{var r=await _menu.SaveMenuItemAsync(new SaveMenuItemDto{Id=Selected?.Id,Name=Name,Description=Description,ImagePath=ImagePath,PriceMinorUnits=checked((long)(p*100)),IsActive=IsActive});if(!r.IsSuccess){Error=r.Message??"Save failed.";return;}Success=r.Message??"Saved.";var id=r.Data?.Id;await LoadAsync();Selected=Items.FirstOrDefault(x=>x.Id==id);}catch(Exception e){Error=e.Message;}finally{IsBusy=false;}}
     private void AddRecipeLine(){if(Selected is null){Error="Save and select a menu item first.";return;}var row=new RecipeIngredientRowViewModel();AttachRow(row);RecipeLines.Add(row);}
     private void AttachRow(RecipeIngredientRowViewModel row)
     {
