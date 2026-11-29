@@ -49,6 +49,8 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
             .GetRequiredService<InventoryViewModel>();
 
         Inventory.ChangeStockSourceRequested += (_, _) => SelectedTabIndex = 0;
+        Ingredients.CurrentStockSourceChanged += async (_, _) =>
+            await Inventory.RefreshSelectedIngredientAsync();
     }
 
     public void Dispose()
