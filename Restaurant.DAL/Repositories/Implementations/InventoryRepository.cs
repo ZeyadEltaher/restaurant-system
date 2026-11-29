@@ -36,6 +36,22 @@ public class InventoryRepository : IInventoryRepository
                 x.Type == InventoryTransactionType.OpeningStock);
     }
 
+    public async Task<List<InventoryTransaction>> GetTransactionsAsync(
+        int ingredientId,
+        int take = 200)
+    {
+        return await _context.InventoryTransactions
+            .AsNoTracking()
+            .Where(x => x.IngredientId == ingredientId)
+            .Include(x => x.IngredientUnit)
+                .ThenInclude(x => x!.Unit)
+            .Include(x => x.PackageMovements)
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .ThenByDescending(x => x.Id)
+            .Take(Math.Clamp(take, 1, 500))
+            .ToListAsync();
+    }
+
     public void AddTransaction(InventoryTransaction transaction)
     {
         _context.InventoryTransactions.Add(transaction);
