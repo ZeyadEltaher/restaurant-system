@@ -11,7 +11,7 @@ public sealed class OrdersViewModel : ViewModelBase
     private readonly IOrderService _orders;
     private readonly IMenuService _menu;
     private string _notes = "", _quantity = "1", _error = "", _success = "";
-    private int _type = 2;
+    private int _type = 1;
     private MenuItemDto? _selectedMenuItem;
     private OrderDto? _selectedOrder;
     private bool _busy;
@@ -100,7 +100,7 @@ public sealed class OrdersViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var result = await _orders.SaveDraftAsync(new SaveOrderDto { Type = Type, Notes = Notes, Lines = Cart.ToList() });
+            var result = await _orders.SaveDraftAsync(new SaveOrderDto { Type = Type + 1, Notes = Notes, Lines = Cart.ToList() });
             if (!result.IsSuccess) { Error = result.Message ?? "Order save failed."; return; }
             Success = $"Draft {result.Data!.OrderNumber} saved.";
             Cart.Clear(); Notes = ""; await LoadAsync();
