@@ -289,6 +289,12 @@ public sealed class IngredientsViewModel : ViewModelBase
         }
     }
 
+    public async Task RefreshSelectedIngredientAsync()
+    {
+        if (SelectedIngredient is not null)
+            await LoadSelectedIngredientDetailsAsync(SelectedIngredient);
+    }
+
     private async Task LoadSelectedIngredientDetailsAsync(
         IngredientListDto? ingredient)
     {
