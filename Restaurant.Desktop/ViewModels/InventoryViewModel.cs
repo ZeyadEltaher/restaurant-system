@@ -571,7 +571,7 @@ public sealed class InventoryViewModel : ViewModelBase
         {
             _pendingShortageAction = isWaste ? "Waste" : "Consumption";
             ShortageWarningMessage =
-                $"The current package has {availableQuantity / 1_000_000m:0.######} remaining, but this operation needs {baseQuantity:0.######}. You can change the source or continue anyway. Any shortage will stay on this same package at zero additional cost.";
+                $"The current package has {availableQuantity / 1_000_000m:0.######} {currentPackage.BaseUnitSymbol} remaining, but this operation needs {baseQuantity:0.######} {currentPackage.BaseUnitSymbol}. You can change the source or continue anyway. Any shortage will stay on this same package at zero additional cost.";
             OnPropertyChanged(nameof(HasShortageWarning));
             return;
         }
@@ -708,7 +708,7 @@ public sealed class InventoryViewModel : ViewModelBase
             {
                 _pendingShortageAction = "AdjustmentOut";
                 ShortageWarningMessage =
-                    $"The current package has {availableQuantity / 1_000_000m:0.######} remaining, but this adjustment removes {requiredQuantity:0.######}. You can change the source or continue anyway. The shortage will remain on this same package at zero additional cost.";
+                    $"The current package has {availableQuantity / 1_000_000m:0.######} {currentPackage.BaseUnitSymbol} remaining, but this adjustment removes {requiredQuantity:0.######} {currentPackage.BaseUnitSymbol}. You can change the source or continue anyway. The shortage will remain on this same package at zero additional cost.";
                 OnPropertyChanged(nameof(HasShortageWarning));
                 return;
             }
