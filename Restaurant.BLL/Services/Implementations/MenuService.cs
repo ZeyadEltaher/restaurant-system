@@ -41,11 +41,12 @@ public sealed class MenuService : IMenuService
 
     public async Task<Result<MenuItemDto>> SaveMenuItemAsync(SaveMenuItemDto dto)
     {
+        if (string.IsNullOrWhiteSpace(dto.Name)) return Result<MenuItemDto>.Failure("Menu item name is required.");
         var name=dto.Name.Trim();
         if (name.Length==0 || name.Length>150) return Result<MenuItemDto>.Failure("Menu item name is required (max 150 characters).");
         if (dto.PriceMinorUnits<0) return Result<MenuItemDto>.Failure("Menu price cannot be negative.");
         if (dto.Description?.Length>1000) return Result<MenuItemDto>.Failure("Description cannot exceed 1000 characters.");
-        if (await _db.MenuItems.AnyAsync(x=>x.Name==name && x.Id!=dto.Id))
+        if (await _db.MenuItems.AnyAsync(x=>x.Name.ToLower()==name.ToLower() && x.Id!=dto.Id))
             return Result<MenuItemDto>.Failure("A menu item with this name already exists.");
         MenuItem item;
         if(dto.Id is null) { item=new MenuItem { CreatedAtUtc=DateTime.UtcNow }; _db.MenuItems.Add(item); }
