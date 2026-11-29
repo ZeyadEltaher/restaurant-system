@@ -10,7 +10,7 @@
     MinHeight="720">
 
     <Grid RowDefinitions="Auto,*" Margin="24" RowSpacing="16">
-        <Grid IsHitTestVisible="False">
+        <Grid Grid.RowSpan="2" IsHitTestVisible="False">
             <Ellipse Width="620" Height="620" Fill="#472D5BE3" Effect="blur(120)" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-240,-160,0"/>
             <Ellipse Width="560" Height="560" Fill="#40885CF0" Effect="blur(120)" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-200,0,0,-220"/>
             <Ellipse Width="460" Height="460" Fill="#3328B4B0" Effect="blur(120)" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,80,-200"/>
