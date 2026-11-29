@@ -202,6 +202,9 @@
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
             <Setter Property="MinHeight" Value="32"/>
         </Style>
+        <Style Selector="CheckBox:focus">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+        </Style>
 
         <!-- Lists, selection and navigation -->
         <Style Selector="ListBox">
@@ -227,6 +230,9 @@
                 </Transitions>
             </Setter>
         </Style>
+        <Style Selector="ListBoxItem:focus">
+            <Setter Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+        </Style>
         <Style Selector="ListBoxItem:pointerover">
             <Setter Property="Background" Value="{DynamicResource RowHoverBrush}"/>
         </Style>
@@ -251,6 +257,10 @@
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}"/>
             <Setter Property="FontWeight" Value="Medium"/>
+        </Style>
+        <Style Selector="TabControl TabItem:focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
         </Style>
         <Style Selector="TabControl TabItem:pointerover">
             <Setter Property="Background" Value="{DynamicResource GlassControlHoverBrush}"/>
