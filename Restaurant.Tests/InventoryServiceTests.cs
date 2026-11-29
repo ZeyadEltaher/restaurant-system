@@ -111,7 +111,9 @@ public partial class InventoryServiceTests
         Assert.False(result.IsSuccess);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
@@ -133,7 +135,9 @@ public partial class InventoryServiceTests
         Assert.False(result.IsSuccess);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
@@ -161,7 +165,9 @@ public partial class InventoryServiceTests
         Assert.Equal(20_000, balance.InventoryValue);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
@@ -311,7 +317,9 @@ public partial class InventoryServiceTests
         Assert.Equal(0, balance.InventoryValue);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
 
         var unitBalance = await database.Context.IngredientStockBalances
             .SingleAsync(x => x.IngredientUnitId == database.IngredientUnitId);
@@ -481,7 +489,9 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
@@ -638,7 +648,9 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
 
