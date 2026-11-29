@@ -26,11 +26,13 @@ public static class DependencyInjection
         services.AddScoped<IUnitService, UnitService>();
         services.AddScoped<IMenuService, MenuService>();
         services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<IOrderService, OrderService>();
 
         services.AddTransient<IngredientsViewModel>();
         services.AddTransient<UnitsViewModel>();
         services.AddTransient<InventoryViewModel>();
         services.AddTransient<MenuViewModel>();
+        services.AddTransient<OrdersViewModel>();
 
         return services;
     }
