@@ -279,10 +279,13 @@
                             </ComboBox>
 
                             <TextBox Text="{Binding Ingredients.ConversionFactor}"
-                                     PlaceholderText="Conversion factor"/>
+                                     PlaceholderText="Factor to base unit (measurement units)"/>
 
                             <CheckBox Content="Packaging Unit"
                                       IsChecked="{Binding Ingredients.IsPackaging}"/>
+                            <TextBlock Text="Measurement-unit factors convert to the base unit. Package contents are entered separately in base units."
+                                       Foreground="Gray"
+                                       TextWrapping="Wrap"/>
 
                             <Button Content="Add Unit"
                                     Command="{Binding Ingredients.AddUnitCommand}"
