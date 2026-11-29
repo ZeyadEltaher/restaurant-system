@@ -1,6 +1,7 @@
 using Restaurant.BLL.Common;
 using Restaurant.BLL.DTOs;
 using Restaurant.BLL.Services.Interfaces;
+using Restaurant.DAL.Entities;
 using Restaurant.Desktop.ViewModels;
 
 namespace Restaurant.Tests;
@@ -17,7 +18,7 @@ public class IngredientsViewModelTests
             CreateIngredient(2, "Sugar")
         ];
 
-        var viewModel = new IngredientsViewModel(service);
+        var viewModel = new IngredientsViewModel(service, new FakeUnitService());
 
         await viewModel.LoadAsync();
 
@@ -36,7 +37,7 @@ public class IngredientsViewModelTests
             Details = CreateDetails(1, "Flour")
         };
 
-        var viewModel = new IngredientsViewModel(service);
+        var viewModel = new IngredientsViewModel(service, new FakeUnitService());
 
         viewModel.SelectedIngredient = CreateIngredient(1, "Flour");
 
@@ -55,7 +56,7 @@ public class IngredientsViewModelTests
             Ingredients = [CreateIngredient(1, "Flour")]
         };
 
-        var viewModel = new IngredientsViewModel(service);
+        var viewModel = new IngredientsViewModel(service, new FakeUnitService());
 
         viewModel.SelectedIngredient = CreateIngredient(1, "Flour");
         var originalSelection = viewModel.SelectedIngredient;
@@ -77,7 +78,7 @@ public class IngredientsViewModelTests
             Ingredients = [CreateIngredient(10, "Rice")]
         };
 
-        var viewModel = new IngredientsViewModel(service)
+        var viewModel = new IngredientsViewModel(service, new FakeUnitService())
         {
             CreateName = "Rice",
             CreateBaseUnitId = 1
@@ -102,9 +103,13 @@ public class IngredientsViewModelTests
             Details = CreateDetails(1, "Flour")
         };
 
-        var viewModel = new IngredientsViewModel(service)
+        var unitService = new FakeUnitService
         {
-            AddUnitId = 2,
+            Units = [new UnitListDto { Id = 2, Name = "Box", Symbol = "Box" }]
+        };
+        var viewModel = new IngredientsViewModel(service, unitService)
+        {
+            AddUnitName = "Box",
             ConversionFactor = 25,
             IsPackaging = true
         };
@@ -117,6 +122,7 @@ public class IngredientsViewModelTests
         Assert.NotNull(service.AddedUnitDto);
         Assert.Equal(1, service.AddedUnitDto.IngredientId);
         Assert.Equal(2, service.AddedUnitDto.UnitId);
+        Assert.Equal(0, unitService.CreateCallCount);
         Assert.Equal(25, service.AddedUnitDto.ConversionFactor);
         Assert.True(service.AddedUnitDto.IsPackaging);
 
@@ -136,7 +142,7 @@ public class IngredientsViewModelTests
             CreateResult = Result<int>.Failure("Ingredient name already exists.")
         };
 
-        var viewModel = new IngredientsViewModel(service)
+        var viewModel = new IngredientsViewModel(service, new FakeUnitService())
         {
             CreateName = "Flour",
             CreateBaseUnitId = 1
@@ -176,6 +182,26 @@ public class IngredientsViewModelTests
             BaseUnitSymbol = "g",
             IsActive = true
         };
+    }
+
+    private sealed class FakeUnitService : IUnitService
+    {
+        public List<UnitListDto> Units { get; set; } = [];
+        public CreateUnitDto? CreatedDto { get; private set; }
+        public int CreateCallCount { get; private set; }
+
+        public Task<Result<int>> CreateAsync(CreateUnitDto dto)
+        {
+            CreateCallCount++;
+            CreatedDto = dto;
+            return Task.FromResult(Result<int>.Success(99));
+        }
+
+        public Task<Result<List<UnitListDto>>> GetAllAsync() =>
+            Task.FromResult(Result<List<UnitListDto>>.Success(Units));
+
+        public Task<Result<UnitDetailsDto>> GetByIdAsync(int id) =>
+            Task.FromResult(Result<UnitDetailsDto>.Failure("Not implemented in test fake."));
     }
 
     private sealed class FakeIngredientService : IIngredientService
