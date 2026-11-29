@@ -766,6 +766,34 @@ public class InventoryService : IInventoryService
         return (long)quotient;
     }
 
+    public async Task<Result<List<InventoryTransactionDto>>> GetTransactionsAsync(
+        int ingredientId)
+    {
+        if (ingredientId <= 0)
+            return Result<List<InventoryTransactionDto>>.Failure("Invalid ingredient ID.");
+
+        var transactions = await _unitOfWork.Inventory.GetTransactionsAsync(ingredientId);
+        var result = transactions.Select(transaction => new InventoryTransactionDto
+        {
+            Id = transaction.Id,
+            Type = transaction.Type,
+            UnitName = transaction.IngredientUnit?.Unit.Name ?? "Base unit",
+            UnitQuantityDelta = transaction.UnitQuantityDelta is null
+                ? null
+                : transaction.UnitQuantityDelta.Value / (decimal)InventoryPrecision.QuantityScale,
+            BaseQuantityDelta = transaction.QuantityDelta
+                / (decimal)InventoryPrecision.QuantityScale,
+            InventoryValueDelta = transaction.InventoryValueDelta / 100m,
+            CreatedAtUtc = transaction.CreatedAtUtc,
+            Notes = transaction.Notes,
+            StockPackageIds = transaction.PackageMovements
+                .Select(movement => movement.StockPackageId)
+                .ToList()
+        }).ToList();
+
+        return Result<List<InventoryTransactionDto>>.Success(result);
+    }
+
     public async Task<Result> PurchaseReturnAsync(PurchaseReturnDto dto)
     {
         if (dto.IngredientId <= 0)
