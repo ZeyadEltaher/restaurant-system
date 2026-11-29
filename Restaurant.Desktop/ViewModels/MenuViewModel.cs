@@ -35,8 +35,8 @@ public sealed class MenuViewModel : ViewModelBase
     public string ScaleServings {get=>_scale;set{if(SetProperty(ref _scale,value))RefreshScalePreview();}}
     public decimal RecipeCostMinorUnits {get=>_cost;private set{if(SetProperty(ref _cost,value)){OnPropertyChanged(nameof(RecipeCostDisplay));OnPropertyChanged(nameof(CostPerServingDisplay));}}}
     public int SavedYield {get=>_savedYield;private set{if(SetProperty(ref _savedYield,value))OnPropertyChanged(nameof(CostPerServingDisplay));}}
-    public string RecipeCostDisplay => RecipeCostMinorUnits>0?$"{RecipeCostMinorUnits/100m:0.00} EGP (current-stock estimate)":"Not available";
-    public string CostPerServingDisplay => SavedYield>0?$"{RecipeCostMinorUnits/100m/SavedYield:0.00} EGP":"Not available";
+    public string RecipeCostDisplay => Selected?.RecipeId.HasValue == true ? $"{RecipeCostMinorUnits/100m:0.00} EGP (current-stock estimate)" : "No recipe saved";
+    public string CostPerServingDisplay => SavedYield>0?$"{RecipeCostMinorUnits/100m/SavedYield:0.00} EGP":"No recipe saved";
     public string ScalePreview {get;private set;}="Enter target servings to preview quantities.";
     public IAsyncRelayCommand LoadCommand {get;}
     public IAsyncRelayCommand SaveCommand {get;}
