@@ -299,7 +299,7 @@ public class InventoryViewModelTests
         viewModel.AddAdjustmentOutLineCommand.Execute(null);
 
         var line = Assert.Single(viewModel.AdjustmentOutLines);
-        line.SelectedUnit = viewModel.IngredientUnits[1];
+        line.SelectedUnit = viewModel.MeasurementUnits[0];
         line.Quantity = 250;
 
         viewModel.Notes = "Damaged stock correction";
@@ -336,7 +336,7 @@ public class InventoryViewModelTests
         viewModel.AddAdjustmentInLineCommand.Execute(null);
 
         var line = Assert.Single(viewModel.AdjustmentInLines);
-        line.SelectedUnit = viewModel.IngredientUnits[1];
+        line.SelectedUnit = viewModel.MeasurementUnits[0];
         line.Quantity = 0;
 
         await viewModel.AdjustmentInCommand.ExecuteAsync(null);
@@ -368,7 +368,7 @@ public class InventoryViewModelTests
         viewModel.AddAdjustmentInLineCommand.Execute(null);
 
         var line = Assert.Single(viewModel.AdjustmentInLines);
-        line.SelectedUnit = viewModel.IngredientUnits[1];
+        line.SelectedUnit = viewModel.MeasurementUnits[0];
         line.Quantity = 100;
 
         await viewModel.AdjustmentInCommand.ExecuteAsync(null);
@@ -455,7 +455,7 @@ public class InventoryViewModelTests
             inventoryService);
 
         viewModel.SelectedIngredient = CreateIngredient();
-        viewModel.ConsumeSelectedUnit = viewModel.IngredientUnits[0];
+        viewModel.ConsumeSelectedUnit = viewModel.MeasurementUnits[1];
         viewModel.ConsumeQuantity = 0;
 
         await viewModel.ConsumeCommand.ExecuteAsync(null);
@@ -514,7 +514,7 @@ public class InventoryViewModelTests
             inventoryService);
 
         viewModel.SelectedIngredient = CreateIngredient();
-        viewModel.ConsumeSelectedUnit = viewModel.IngredientUnits[0];
+        viewModel.ConsumeSelectedUnit = viewModel.MeasurementUnits[1];
         viewModel.ConsumeQuantity = 2;
         viewModel.Notes = "Kitchen use";
 
@@ -539,7 +539,7 @@ public class InventoryViewModelTests
             inventoryService);
 
         viewModel.SelectedIngredient = CreateIngredient();
-        viewModel.WasteSelectedUnit = viewModel.IngredientUnits[0];
+        viewModel.WasteSelectedUnit = viewModel.MeasurementUnits[1];
         viewModel.WasteQuantity = 0;
 
         await viewModel.WasteCommand.ExecuteAsync(null);
@@ -591,7 +591,7 @@ public class InventoryViewModelTests
             inventoryService);
 
         viewModel.SelectedIngredient = CreateIngredient();
-        viewModel.ConsumeSelectedUnit = viewModel.IngredientUnits[0];
+        viewModel.ConsumeSelectedUnit = viewModel.MeasurementUnits[1];
         viewModel.ConsumeQuantity = 0.0000001m;
 
         await viewModel.ConsumeCommand.ExecuteAsync(null);
