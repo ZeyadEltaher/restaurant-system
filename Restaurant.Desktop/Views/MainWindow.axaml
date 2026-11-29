@@ -114,8 +114,6 @@
 
             <ScrollViewer Grid.Column="1">
                 <Border Classes="surface" Padding="18">
-                <Border Classes="surface" Padding="18">
-                <Border Classes="surface" Padding="18">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Ingredient Details"
                                
@@ -299,8 +297,6 @@
                     </Border>
 
                 </StackPanel>
-            </Border>
-            </Border>
             </Border>
             </ScrollViewer>
         </Grid>
@@ -917,7 +913,8 @@
           </DockPanel>
         </Border>
         <ScrollViewer Grid.Column="1">
-          <StackPanel Spacing="12">
+          <Border Classes="surface" Padding="18">
+            <StackPanel Spacing="12">
             <TextBlock Text="Menu Item"  Classes="h1"/>
             <TextBlock Text="Maintain menu item details, images, prices and recipe definitions." Classes="secondary" TextWrapping="Wrap"/>
             <Button Content="New menu item" Command="{Binding Menu.NewCommand}" HorizontalAlignment="Left"/>
@@ -989,6 +986,7 @@
               </StackPanel>
             </Border>
           </StackPanel>
+        </Border>
         </ScrollViewer>
       </Grid>
     </TabItem>
@@ -1016,7 +1014,8 @@
           </DockPanel>
         </Border>
         <ScrollViewer Grid.Column="1">
-          <StackPanel Spacing="10">
+          <Border Classes="surface" Padding="18">
+            <StackPanel Spacing="10">
             <TextBlock Text="Create Draft Order"  Classes="h1"/>
             <TextBlock Text="Orders snapshot menu names and prices when saved. Only active menu items can be added." Foreground="{DynamicResource InkSecondaryBrush}" TextWrapping="Wrap"/>
             <ComboBox ItemsSource="{Binding Orders.MenuItems}" SelectedItem="{Binding Orders.SelectedMenuItem}" PlaceholderText="Choose active menu item">
@@ -1100,6 +1099,7 @@
               </StackPanel>
             </Border>
           </StackPanel>
+        </Border>
         </ScrollViewer>
       </Grid>
     </TabItem>
