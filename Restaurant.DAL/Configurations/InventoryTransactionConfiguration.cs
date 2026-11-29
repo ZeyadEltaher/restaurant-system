@@ -13,7 +13,6 @@ public class InventoryTransactionConfiguration
         {
             table.HasCheckConstraint(
                 "CK_InventoryTransactions_NonZeroChange",
-                "\"Type\" = 1 OR " +
                 "\"QuantityDelta\" <> 0 OR " +
                 "COALESCE(\"UnitQuantityDelta\", 0) <> 0 OR " +
                 "\"InventoryValueDelta\" <> 0");
