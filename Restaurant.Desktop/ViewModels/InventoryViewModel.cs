@@ -27,6 +27,8 @@ public sealed class InventoryViewModel : ViewModelBase
     private IngredientListDto? _selectedIngredient;
     private IngredientDetailsDto? _selectedIngredientDetails;
     private int _selectionVersion;
+    private string? _shortageWarningMessage;
+    private string? _pendingShortageAction;
 
     public InventoryViewModel(
         IIngredientService ingredientService,
@@ -60,6 +62,8 @@ public sealed class InventoryViewModel : ViewModelBase
 
         ConsumeCommand = new AsyncRelayCommand(() => RemoveStockAsync(false));
         WasteCommand = new AsyncRelayCommand(() => RemoveStockAsync(true));
+        ContinueShortageCommand = new AsyncRelayCommand(ContinueShortageAsync);
+        ChangeStockSourceCommand = new RelayCommand(ChangeStockSource);
     }
 
     public ObservableCollection<IngredientListDto> Ingredients { get; } = [];
@@ -89,6 +93,18 @@ public sealed class InventoryViewModel : ViewModelBase
 
     public IAsyncRelayCommand ConsumeCommand { get; }
     public IAsyncRelayCommand WasteCommand { get; }
+    public IAsyncRelayCommand ContinueShortageCommand { get; }
+    public IRelayCommand ChangeStockSourceCommand { get; }
+
+    public event EventHandler? ChangeStockSourceRequested;
+
+    public string? ShortageWarningMessage
+    {
+        get => _shortageWarningMessage;
+        private set => SetProperty(ref _shortageWarningMessage, value);
+    }
+
+    public bool HasShortageWarning => !string.IsNullOrWhiteSpace(ShortageWarningMessage);
 
     public bool IsLoading
     {
@@ -159,6 +175,9 @@ public sealed class InventoryViewModel : ViewModelBase
                 return;
 
             SelectedIngredientDetails = null;
+            _pendingShortageAction = null;
+            ShortageWarningMessage = null;
+            OnPropertyChanged(nameof(HasShortageWarning));
             IngredientUnits.Clear();
             PackagingUnits.Clear();
             OpeningStockLines.Clear();
@@ -409,7 +428,7 @@ public sealed class InventoryViewModel : ViewModelBase
             AdjustmentOutLines.Remove(line);
     }
 
-    private async Task RemoveStockAsync(bool isWaste)
+    private async Task RemoveStockAsync(bool isWaste, bool continueDespiteShortage = false)
     {
         ClearMessages();
 
@@ -458,6 +477,29 @@ public sealed class InventoryViewModel : ViewModelBase
                 "The converted quantity must have at most 6 decimal places.";
             return;
         }
+
+        var currentPackage = GetCurrentStockPackage();
+        if (currentPackage is null)
+        {
+            ErrorMessage = "Select a Current Stock Source in the Ingredients tab first.";
+            return;
+        }
+
+        var requestedScaledQuantity = decimal.ToInt64(
+            baseQuantity * 1_000_000m);
+        var availableQuantity = Math.Max(0L, currentPackage.RemainingQuantity);
+
+        if (!continueDespiteShortage && requestedScaledQuantity > availableQuantity)
+        {
+            _pendingShortageAction = isWaste ? "Waste" : "Consumption";
+            ShortageWarningMessage =
+                $"The current package has {availableQuantity / 1_000_000m:0.######} remaining, but this operation needs {baseQuantity:0.######}. You can change the source or continue anyway. Any shortage will stay on this same package at zero additional cost.";
+            OnPropertyChanged(nameof(HasShortageWarning));
+            return;
+        }
+
+        ShortageWarningMessage = null;
+        OnPropertyChanged(nameof(HasShortageWarning));
 
         IsBusy = true;
 
@@ -514,7 +556,7 @@ public sealed class InventoryViewModel : ViewModelBase
         }
     }
 
-    private async Task AdjustAsync(bool isIncrease)
+    private async Task AdjustAsync(bool isIncrease, bool continueDespiteShortage = false)
     {
         ClearMessages();
 
@@ -556,6 +598,34 @@ public sealed class InventoryViewModel : ViewModelBase
             }
         }
 
+        if (!isIncrease)
+        {
+            var currentPackage = GetCurrentStockPackage();
+            if (currentPackage is null)
+            {
+                ErrorMessage = "Select a Current Stock Source in the Ingredients tab first.";
+                return;
+            }
+
+            var requiredQuantity = lines.Sum(line =>
+                line.Quantity * line.SelectedUnit!.ConversionFactor);
+            var requestedScaledQuantity = decimal.ToInt64(
+                requiredQuantity * 1_000_000m);
+            var availableQuantity = Math.Max(0L, currentPackage.RemainingQuantity);
+
+            if (!continueDespiteShortage && requestedScaledQuantity > availableQuantity)
+            {
+                _pendingShortageAction = "AdjustmentOut";
+                ShortageWarningMessage =
+                    $"The current package has {availableQuantity / 1_000_000m:0.######} remaining, but this adjustment removes {requiredQuantity:0.######}. You can change the source or continue anyway. The shortage will remain on this same package at zero additional cost.";
+                OnPropertyChanged(nameof(HasShortageWarning));
+                return;
+            }
+        }
+
+        ShortageWarningMessage = null;
+        OnPropertyChanged(nameof(HasShortageWarning));
+
         IsBusy = true;
 
         try
@@ -567,7 +637,8 @@ public sealed class InventoryViewModel : ViewModelBase
                 Lines = lines.Select(line => new AdjustmentStockLineDto
                 {
                     IngredientUnitId = line.SelectedUnit!.IngredientUnitId,
-                    Quantity = line.Quantity
+                    Quantity = line.Quantity,
+                    ManualValue = line.ManualValue
                 }).ToList()
             };
 
@@ -790,9 +861,47 @@ public sealed class InventoryViewModel : ViewModelBase
         }
     }
 
+    private StockPackageDto? GetCurrentStockPackage()
+    {
+        var packageId = SelectedIngredientDetails?.CurrentStockPackageId;
+        if (packageId is null)
+            return null;
+
+        return SelectedIngredientDetails!.Units
+            .Where(unit => unit.IsPackaging)
+            .SelectMany(unit => unit.Packages)
+            .FirstOrDefault(package => package.Id == packageId.Value);
+    }
+
+    private async Task ContinueShortageAsync()
+    {
+        var action = _pendingShortageAction;
+        _pendingShortageAction = null;
+        ShortageWarningMessage = null;
+        OnPropertyChanged(nameof(HasShortageWarning));
+
+        if (action == "Consumption")
+            await RemoveStockAsync(false, continueDespiteShortage: true);
+        else if (action == "Waste")
+            await RemoveStockAsync(true, continueDespiteShortage: true);
+        else if (action == "AdjustmentOut")
+            await AdjustAsync(false, continueDespiteShortage: true);
+    }
+
+    private void ChangeStockSource()
+    {
+        _pendingShortageAction = null;
+        ShortageWarningMessage = null;
+        OnPropertyChanged(nameof(HasShortageWarning));
+        ChangeStockSourceRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     private void ClearMessages()
     {
         ErrorMessage = null;
         SuccessMessage = null;
+        ShortageWarningMessage = null;
+        _pendingShortageAction = null;
+        OnPropertyChanged(nameof(HasShortageWarning));
     }
 }
