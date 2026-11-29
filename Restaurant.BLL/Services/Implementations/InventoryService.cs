@@ -644,11 +644,11 @@ public class InventoryService : IInventoryService
         if (packageUnit?.StockBalance is null)
             return Result.Failure("The current stock package has no valid packaging-unit balance.");
 
-        long unitQuantityDelta;
+        long? unitQuantityDelta;
         try
         {
             unitQuantityDelta = inputUnit.IsPackaging
-                ? 0
+                ? null
                 : -UnitConversion.FromBaseUnits(
                     scaledBaseQuantity, inputUnit.ConversionFactor);
             _ = checked(package.RemainingQuantity - scaledBaseQuantity);
