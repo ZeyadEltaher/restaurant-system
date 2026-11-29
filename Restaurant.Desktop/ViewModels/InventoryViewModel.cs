@@ -258,8 +258,6 @@ public sealed class InventoryViewModel : ViewModelBase
 
             SelectedIngredient = refreshedSelection;
 
-            Console.WriteLine(
-                $"[Inventory] Loaded {Ingredients.Count} ingredients.");
         }
         catch (Exception ex)
         {
@@ -350,8 +348,6 @@ public sealed class InventoryViewModel : ViewModelBase
             }
 
             InventoryDataChanged?.Invoke(this, EventArgs.Empty);
-            Console.WriteLine(
-                $"[Inventory] Loaded details for {ingredient.Name}.");
         }
         catch (Exception ex)
         {
