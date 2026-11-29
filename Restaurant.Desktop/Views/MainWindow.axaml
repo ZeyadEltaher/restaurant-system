@@ -9,7 +9,7 @@
     MinWidth="1100"
     MinHeight="720">
 
-    <Grid RowDefinitions="Auto,*" Margin="12" RowSpacing="10">\n    <Border Grid.Row="0" Background="#173F43" CornerRadius="8" Padding="14" IsVisible="{Binding StartupError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">\n        <TextBlock Text="{Binding StartupError}" Foreground="White" TextWrapping="Wrap"/>\n    </Border>\n    <TabControl Grid.Row="1">
+    <Grid RowDefinitions="Auto,*" Margin="12" RowSpacing="10">\n    <Border Grid.Row="0" Background="#173F43" CornerRadius="8" Padding="14" IsVisible="{Binding HasStartupError}">\n        <TextBlock Text="{Binding StartupError}" Foreground="White" TextWrapping="Wrap"/>\n    </Border>\n    <TabControl Grid.Row="1">
     <TabItem Header="Ingredients">
         <Grid RowDefinitions="Auto,*" Margin="20">
         <StackPanel Grid.Row="0" Spacing="10">
@@ -815,4 +815,5 @@
         </ScrollViewer>
     </TabItem>
 </TabControl>
+</Grid>
 </Window>
