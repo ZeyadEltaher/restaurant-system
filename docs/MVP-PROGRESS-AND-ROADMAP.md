@@ -272,30 +272,19 @@ The old `project_context.txt` (large stale source snapshot) was removed. This do
 - [x] Database migration and startup backup automated tests.
 
 **Phase 2 status: Complete for implemented scope and automated verification.** Desktop recovery drill and visual acceptance are local operator tasks; they do not block code/test completion but should be performed before treating the application as locally accepted.
-### Phase 3 — Decide/implement restaurant business modules
-Not evidenced as operational modules in this branch:
-- [ ] Menu items and recipe/BOM management.
-- [ ] Recipe yields, portions, modifiers/optional ingredients and unit conversions.
-- [ ] Menu pricing, taxes and service charge requirements.
-- [ ] Order creation, statuses, line items, void/cancel/refund and payment.
-- [ ] Define when orders consume ingredients (confirmation/preparation/completion) and reversal on cancellation.
-- [ ] Supplier management and purchasing workflow (purchase order vs receipt vs invoice).
-- [ ] Cash/POS and payment methods.
-- [ ] Roles, permissions and operator audit trail.
-- [ ] Reporting: stock movements, COGS, waste, sales and profitability.
-- [ ] Multi-location support if required.
-- [ ] Reservations/table management/delivery integrations only if product scope calls for them.
+### Phase 3 — Menu and recipe foundation (in progress)
+- [x] Establish persistent MenuItem, Recipe and RecipeIngredient domain entities.
+- [x] Add EF configurations, uniqueness, referential integrity, price/yield/quantity constraints.
+- [x] Add database migration for menu/recipe persistence.
+- [ ] Menu-item lifecycle and validation service/API.
+- [ ] Recipe authoring, ingredient-unit-aware quantity capture and conversion snapshots.
+- [ ] Recipe yield, portion scaling, optional ingredients and preparation notes.
+- [ ] Recipe costing against inventory valuation and cost-per-serving display.
+- [ ] Menu UI and automated test coverage for the complete menu/recipe workflow.
 
-### Phase 4 — Release readiness
-- [ ] Backup retention and successful restore drill.
-- [ ] Migration/upgrade tests.
-- [ ] Publish/installer packaging for target OS.
-- [ ] Versioning and release notes.
-- [ ] CI build/test pipeline.
-- [ ] Structured logging and removal of noisy repetitive console logs.
-- [ ] Startup diagnostics and recoverable failure UX.
-- [ ] Release acceptance checklist and clean sample DB.
-- [ ] Document support and recovery procedures.
+**Implementation decisions:** prices are stored as integer minor units (EGP piastres); recipe ingredient amounts are represented in scaled base units using `InventoryPrecision.QuantityScale`, so conversions and calculations avoid floating-point arithmetic. Recipe quantities are positive and menu price cannot be negative. Recipe yield is positive servings. Ingredient references are protected from deletion. Recipe per-line optionality and preparation notes are modeled. Order/POS, sales tax, service charge, payment, supplier purchasing, reports and multi-location remain separate phases, not silently bundled into menu/recipe work.
+
+ recovery procedures.
 
 ## 12. Inventory MVP release acceptance
 - [ ] Create/reject ingredients and base units correctly.
