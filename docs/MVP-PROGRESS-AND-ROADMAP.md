@@ -385,3 +385,28 @@ After meaningful changes, update this file with date, business decision, impleme
 **Non-negotiable boundaries:** copy the reference's visual style, hierarchy, component treatment and motion language—not its sample content or fake data. Do not add Customers, Payments, Analytics or other modules simply because they appear in the sample. Do not weaken or alter inventory, recipe, menu or order business rules. Do not apply decorative animation where it harms usability. The source does not specify every screen, responsive breakpoint or a complete navigation-transition system; adapt those parts explicitly and consistently.
 
 **Status:** reference received and analyzed; specification committed. Full visual implementation has not started. Phase 5 is the next planned phase.
+
+## 19. Phase 5 execution update — first implementation pass (2026-11-29)
+
+### Reference analysis completed
+- Read the user-uploaded `MainWindow.axaml` source (52,313 bytes, 820 lines) directly.
+- Extracted its exact palette, surface opacity/edge/shadow, Inter typography, spacing/radius/height scale, button and navigation states, search/filter treatment, row/bar animations, alert-panel motion and dashboard composition.
+- Recorded the detailed specification in [UI-REFERENCE-SPEC.md](UI-REFERENCE-SPEC.md).
+- Source fidelity constraints are explicit: the sample's Root & Reed copy, people, order data, dollar figures, static percentages and unrelated Customers/Analytics navigation are not Restaurant requirements. The reference does not implement true backdrop blur on every card or a complete window-transition framework.
+
+### Implemented on the branch
+- `Restaurant.Desktop/App.axaml`: established shared application-level glass tokens and global styles for Window, typography, buttons, primary/danger actions, TextBox, ComboBox, CheckBox, ListBox/ListBoxItem, TabControl/TabItem and ScrollViewer. Inter is applied using the existing Avalonia Inter package. Light theme is requested to match the reference.
+- `Restaurant.Desktop/Views/MainWindow.axaml`: retained existing module bindings and commands; introduced the reference's three ambient blurred color fields behind the app, increased shell spacing, and converted 29 bordered module surfaces to a shared glass-surface style.
+- Current module scope remains Ingredients, Units, Inventory, Menu/Recipes and Orders. No sample-only module or fake dashboard content was added.
+
+### Remaining work — do not mark Phase 5 complete yet
+- [ ] Preserve the uploaded original XAML unchanged in the repository under `docs/ui-reference/MainWindow.axaml` (documentation only; never compile it as an application view).
+- [ ] Verify the new Avalonia styles compile and run on the target Linux desktop; resolve any XAML/theme/property issues.
+- [ ] Inspect every actual module at runtime, including all operation cards, nested lists, dialogs/confirmations, validation messages, empty/loading/error/success states and image previews.
+- [ ] Refine each page's hierarchy/layout to match the reference's composition rather than relying on global control styling alone.
+- [ ] Add/verify real hover/focus/pressed/selected/disabled feedback and safe transitions for module/view changes; do not claim the source specifies transitions it does not contain.
+- [ ] Verify chart/dashboard surfaces only where truthful Restaurant data exists; do not fabricate analytics.
+- [ ] Verify keyboard navigation, focus visibility, contrast, window resizing and reduced-motion fallback.
+- [ ] Run Release build and all automated tests, then complete manual visual/interaction acceptance for every module.
+
+**Status:** Phase 5 is in progress. A shared glass foundation and first pass across the existing module shell are committed, but complete view-by-view refinement and runtime acceptance are still outstanding. Do not describe the full UI redesign as finished until every checklist item above is verified.
