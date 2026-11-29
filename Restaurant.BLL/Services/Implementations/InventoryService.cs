@@ -647,8 +647,10 @@ public class InventoryService : IInventoryService
         long unitQuantityDelta;
         try
         {
-            unitQuantityDelta = -UnitConversion.FromBaseUnits(
-                scaledBaseQuantity, inputUnit.ConversionFactor);
+            unitQuantityDelta = inputUnit.IsPackaging
+                ? 0
+                : -UnitConversion.FromBaseUnits(
+                    scaledBaseQuantity, inputUnit.ConversionFactor);
             _ = checked(package.RemainingQuantity - scaledBaseQuantity);
             _ = checked(packageUnit.StockBalance.Quantity - scaledBaseQuantity);
             _ = checked(ingredient.StockBalance.Quantity - scaledBaseQuantity);
@@ -687,7 +689,9 @@ public class InventoryService : IInventoryService
             Type = transactionType,
             UnitQuantityDelta = unitQuantityDelta,
             QuantityDelta = -scaledBaseQuantity,
-            ConversionFactorSnapshot = inputUnit.ConversionFactor,
+            ConversionFactorSnapshot = inputUnit.IsPackaging
+                ? null
+                : inputUnit.ConversionFactor,
             InventoryValueDelta = -removalValue,
             CreatedAtUtc = now,
             Notes = notes
@@ -809,6 +813,10 @@ public class InventoryService : IInventoryService
         if (unit.StockBalance is null)
             return Result.Failure(
                 "Stock balance for the package unit was not found.");
+
+        if (ingredient.CurrentStockPackageId == package.Id)
+            return Result.Failure(
+                "The current stock source cannot be returned. Select another package first.");
 
         if (package.Status is not (
                 PackageStatus.Unopened or PackageStatus.Opened)
