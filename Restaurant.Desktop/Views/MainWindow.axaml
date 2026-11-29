@@ -90,6 +90,8 @@
                                                FontSize="12"/>
                                     <TextBlock Text="{Binding StockQuantityWithUnitDisplay}"
                                                FontSize="12"/>
+                                    <TextBlock Text="{Binding InventoryValueDisplay, StringFormat='Value: {0} EGP'}"
+                                               FontSize="12"/>
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
