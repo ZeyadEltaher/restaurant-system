@@ -19,7 +19,8 @@ public sealed class MenuService : IMenuService
             .OrderBy(x => x.Name).ToListAsync();
         var result = items.Select(x => new MenuItemDto {
             Id=x.Id, Name=x.Name, Description=x.Description, PriceMinorUnits=x.PriceMinorUnits,
-            IsActive=x.IsActive, RecipeId=x.Recipe?.Id, RecipeYieldServings=x.Recipe?.YieldServings ?? 0
+            IsActive=x.IsActive, RecipeId=x.Recipe?.Id, RecipeYieldServings=x.Recipe?.YieldServings ?? 0,
+            RecipeCostMinorUnits=CalculateRecipeCost(x.Recipe), CostPerServingMinorUnits=x.Recipe is null || x.Recipe.YieldServings<=0 ? 0 : CalculateRecipeCost(x.Recipe)/x.Recipe.YieldServings
         }).ToList();
         return Result<IReadOnlyList<MenuItemDto>>.Success(result);
     }
