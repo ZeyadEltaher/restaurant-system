@@ -433,7 +433,45 @@ After meaningful changes, update this file with date, business decision, impleme
 - The reference source is documentation-only and is not referenced by the desktop project.
 
 ### Verification
-- Final Release build, test suite and both self-contained desktop publish targets are being verified against the final branch head in GitHub Actions.
-- A source-level structural check is not a substitute for launching the app on a graphical Linux desktop. Runtime rendering, real pointer/keyboard interaction and window-resize acceptance require a graphical session; no screenshot or manual runtime result is claimed without that execution.
+- Final branch-head Release build succeeded; all 102 automated tests passed (0 failed, 0 skipped).
+- Self-contained Linux x64 and Windows x64 desktop packages both published successfully.
+- Launched the final Linux package in an X11 virtual display; confirmed the Restaurant window appears with no startup/runtime log errors.
+- Visually inspected all five tabs (Ingredients, Units, Inventory, Menu and Orders), including their empty/selection states. Clicked through each tab and confirmed navigation renders correctly.
+- Resized the running window to the declared minimum 1040×680 and confirmed the shell and current page remain usable without clipping.
+- Verified XAML element nesting and duplicate attributes before the Release build.
+- CI: [run 46286994076](https://github.com/ZeyadEltaher/restaurant-system/actions/runs/46286994076).
+- Desktop Packages: [run 46286994058](https://github.com/ZeyadEltaher/restaurant-system/actions/runs/46286994058).
 
-**Implementation status:** all planned code-side Phase 5 styling and layout changes are committed. Final automated verification and graphical runtime acceptance are tracked separately; do not infer visual runtime success from a successful compile alone.
+**Implementation and acceptance status:** Phase 5 is complete. The final Release build, full test suite, both desktop publish targets and graphical runtime visual acceptance all passed. The build retains two existing non-blocking compiler/analyzer warnings (CS8600 in MenuService.cs and xUnit2031 in InventoryServiceTests.cs); there are zero build errors.
+
+
+## 21. Phase 5 final acceptance — COMPLETE (2026-11-29)
+
+**Final branch head at acceptance:** 5a95f6ead702c35693e570ca7139616ce5c02a24.
+
+### Delivered
+- Glass design tokens, pale gradient canvas, three ambient blurred fields, translucent surfaces, fine edges, restrained shadows and Inter typography.
+- Restaurant shell/header and all five existing module views redesigned without importing sample content or adding fake modules.
+- Consistent primary/secondary actions, form controls, search inputs, tab navigation, selected/hover/pressed/disabled/focus feedback and control transitions.
+- Glass detail/editor surfaces for Ingredients, Menu and Orders; consistent operation cards throughout Inventory and reusable surfaces in Units.
+- Contextual page descriptions, explicit empty/selection prompts and loading indicators. Inventory operations are hidden until an ingredient is selected; selected-order details are hidden until an order is selected.
+- Existing success/error feedback, inventory shortage warnings, source-change confirmation and order shortage confirmation remain distinct and retain their existing commands/business rules.
+- The original uploaded reference is preserved byte-for-byte as a compressed documentation asset at docs/ui-reference/MainWindow.axaml.gz; restoration and SHA-256 instructions are in docs/ui-reference/README.md.
+- No fabricated analytics, chart data, customers, payments or unrelated dashboard modules.
+
+### Final acceptance results
+- [x] Release solution build — passed.
+- [x] Automated tests — 102 passed, 0 failed, 0 skipped.
+- [x] Linux x64 self-contained desktop publish — passed.
+- [x] Windows x64 self-contained desktop publish — passed.
+- [x] Final Linux package launch — passed; Restaurant Management window created and no startup/runtime log errors.
+- [x] Visual inspection of all five tabs and their empty/selection states — passed.
+- [x] Navigation between all five tabs — passed.
+- [x] Minimum supported window size 1040×680 — visually checked and usable.
+- [x] XAML structural validation — balanced element nesting, no mismatched closing tags or duplicate attributes.
+- [x] Existing inventory/menu/order bindings and commands retained; no business-rule changes introduced.
+
+**CI run:** [46286994076](https://github.com/ZeyadEltaher/restaurant-system/actions/runs/46286994076)  
+**Desktop publish run:** [46286994058](https://github.com/ZeyadEltaher/restaurant-system/actions/runs/46286994058)
+
+**Phase 5 status: COMPLETE.**
