@@ -6,23 +6,34 @@
     Title="Restaurant Management"
     Width="1440"
     Height="920"
-    MinWidth="1100"
-    MinHeight="720">
+    MinWidth="1040"
+    MinHeight="680">
 
-    <Grid RowDefinitions="Auto,*" Margin="24" RowSpacing="16">
+    <Grid RowDefinitions="Auto,Auto,*" Margin="24" RowSpacing="12">
         <Grid Grid.RowSpan="2" IsHitTestVisible="False">
             <Ellipse Width="620" Height="620" Fill="#472D5BE3" Effect="blur(120)" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-240,-160,0"/>
             <Ellipse Width="560" Height="560" Fill="#40885CF0" Effect="blur(120)" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-200,0,0,-220"/>
             <Ellipse Width="460" Height="460" Fill="#3328B4B0" Effect="blur(120)" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,80,-200"/>
         </Grid>
-    <Border Grid.Row="0" Background="#173F43" CornerRadius="8" Padding="14" IsVisible="{Binding HasStartupError}">
+        <Border Grid.Row="0" Classes="glass" Padding="18,10" MinHeight="64">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center">
+                    <TextBlock Text="R" Foreground="White" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <TextBlock Text="Restaurant" FontSize="17" FontWeight="SemiBold"/>
+                    <TextBlock Text="Operations workspace" Classes="secondary"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    <Border Grid.Row="1" Background="#173F43" CornerRadius="10" Padding="14" IsVisible="{Binding HasStartupError}">
         <TextBlock Text="{Binding StartupError}" Foreground="White" TextWrapping="Wrap"/>
     </Border>
-    <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}" Background="Transparent">
+    <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}" Background="Transparent">
     <TabItem Header="Ingredients">
         <Grid RowDefinitions="Auto,*" Margin="20">
         <StackPanel Grid.Row="0" Spacing="10">
-            <TextBlock Text="Ingredients" FontSize="24" FontWeight="SemiBold"/>
+            <TextBlock Text="Ingredients"  Classes="h1"/>
 
             <Border Classes="surface" Padding="12">
                 <StackPanel Spacing="8">
@@ -103,8 +114,8 @@
             <ScrollViewer Grid.Column="1">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Ingredient Details"
-                               FontSize="16"
-                               FontWeight="SemiBold"/>
+                               
+                               Classes="section"/>
 
                     <TextBlock Text="{Binding Ingredients.SelectedIngredient.Name}"
                                FontSize="16"/>
@@ -122,7 +133,7 @@
                     <TextBox Text="{Binding Ingredients.EditName}"/>
 
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Save Changes"
+                        <Button Classes="primary" Content="Save Changes"
                                 Command="{Binding Ingredients.UpdateCommand}"
                                 IsEnabled="{Binding !Ingredients.IsBusy}"/>
 
@@ -140,7 +151,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Classes="surface"
-                                        CornerRadius="4"
+                                        CornerRadius="10"
                                         Padding="8"
                                         Margin="0,2">
                                     <StackPanel Spacing="3">
@@ -163,8 +174,8 @@
                         <StackPanel Spacing="8">
 
                             <TextBlock Text="Current Stock Source"
-                                       FontSize="16"
-                                       FontWeight="SemiBold"/>
+                                       
+                                       Classes="section"/>
 
                             <TextBlock
                                 Text="Select the physical package used for new stock operations."
@@ -293,8 +304,8 @@
         <Grid RowDefinitions="Auto,*" Margin="20">
             <StackPanel Grid.Row="0" Spacing="10">
                 <TextBlock Text="Unit Management"
-                           FontSize="24"
-                           FontWeight="SemiBold"/>
+                           
+                           Classes="h1"/>
 
                 <Border Classes="surface"
                         Padding="12">
@@ -349,7 +360,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border Classes="surface"
-                                        CornerRadius="4"
+                                        CornerRadius="10"
                                         Padding="10"
                                         Margin="2">
                                     <Grid ColumnDefinitions="*,Auto">
@@ -401,8 +412,8 @@
 
 
                 <TextBlock Text="Inventory Management"
-                           FontSize="24"
-                           FontWeight="SemiBold"/>
+                           
+                           Classes="h1"/>
 
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ComboBox Width="300"
@@ -436,8 +447,8 @@
                         Padding="12">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Stock Information"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
 
                         <TextBlock Text="{Binding Inventory.SelectedIngredientDetails.Name}"
                                    FontSize="16"/>
@@ -464,14 +475,14 @@
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Configured Units"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
 
                         <ItemsControl ItemsSource="{Binding Inventory.IngredientUnits}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Classes="surface"
-                                            CornerRadius="4"
+                                            CornerRadius="10"
                                             Padding="8"
                                             Margin="0,2">
                                         <StackPanel Spacing="4">
@@ -502,8 +513,8 @@
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Opening Stock"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
 
                         <Button Content="Add Package Group"
                                 Command="{Binding Inventory.AddOpeningStockLineCommand}"/>
@@ -562,8 +573,8 @@
                         Padding="12">
                     <StackPanel Spacing="10">
                         <TextBlock Text="Purchase Stock"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
 
                         <TextBlock Text="Add one or more purchase groups. Each group represents packages that contain the same quantity."
                                    TextWrapping="Wrap"
@@ -658,8 +669,8 @@
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Purchase Return"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
                         <TextBlock Text="Only non-current packages with positive remaining stock can be returned."
                                    Foreground="{DynamicResource InkSecondaryBrush}"
                                    TextWrapping="Wrap"/>
@@ -689,8 +700,8 @@
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Adjustment In"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
 
                         <Button Content="Add Adjustment Line"
                                 Command="{Binding Inventory.AddAdjustmentInLineCommand}"/>
@@ -737,8 +748,8 @@
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Adjustment Out"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
 
                         <Button Content="Add Adjustment Line"
                                 Command="{Binding Inventory.AddAdjustmentOutLineCommand}"/>
@@ -782,8 +793,8 @@
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Consumption"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
 
                         <ComboBox ItemsSource="{Binding Inventory.MeasurementUnits}"
                                   SelectedItem="{Binding Inventory.ConsumeSelectedUnit}">
@@ -808,8 +819,8 @@
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Waste"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
 
                         <ComboBox ItemsSource="{Binding Inventory.MeasurementUnits}"
                                   SelectedItem="{Binding Inventory.WasteSelectedUnit}">
@@ -834,14 +845,14 @@
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Recent Inventory History"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+                                   
+                                   Classes="section"/>
                         <TextBox Text="{Binding Inventory.TransactionSearchText}"
                                  PlaceholderText="Search type, unit, notes, package, quantity or value"/>
                         <ItemsControl ItemsSource="{Binding Inventory.FilteredTransactions}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="#DDDDDD"
+                                    <Border Classes="surface" BorderBrush="#DDDDDD"
                                             BorderThickness="0,0,0,1"
                                             Padding="8">
                                         <Grid ColumnDefinitions="*,Auto,Auto"
@@ -879,7 +890,7 @@
         <Border Classes="surface" Grid.Column="0" Padding="10">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="8">
-              <TextBlock Text="Menu Items" FontSize="16" FontWeight="SemiBold"/>
+              <TextBlock Text="Menu Items"  Classes="section"/>
               <Button Content="Refresh menu and ingredients" Command="{Binding Menu.LoadCommand}"/>
             </StackPanel>
             <ListBox ItemsSource="{Binding Menu.Items}" SelectedItem="{Binding Menu.Selected}">
@@ -898,7 +909,7 @@
         </Border>
         <ScrollViewer Grid.Column="1">
           <StackPanel Spacing="12">
-            <TextBlock Text="Menu Item" FontSize="24" FontWeight="SemiBold"/>
+            <TextBlock Text="Menu Item"  Classes="h1"/>
             <Button Content="New menu item" Command="{Binding Menu.NewCommand}" HorizontalAlignment="Left"/>
             <TextBox Text="{Binding Menu.Name}" PlaceholderText="Menu item name"/>
             <TextBox Text="{Binding Menu.Description}" PlaceholderText="Description" AcceptsReturn="True" MinHeight="64"/>
@@ -931,7 +942,7 @@
             <TextBlock Text="{Binding Menu.Success}" Foreground="{DynamicResource PositiveBrush}" TextWrapping="Wrap"/>
             <Border Classes="surface" Padding="12">
               <StackPanel Spacing="10">
-                <TextBlock Text="Recipe" FontSize="16" FontWeight="SemiBold"/>
+                <TextBlock Text="Recipe"  Classes="section"/>
                 <TextBlock Text="Define the batch yield, ingredients, measurement units and preparation instructions." TextWrapping="Wrap" Foreground="{DynamicResource InkSecondaryBrush}"/>
                 <TextBox Text="{Binding Menu.RecipeYield}" PlaceholderText="Batch yield (whole servings)"/>
                 <TextBox Text="{Binding Menu.Instructions}" PlaceholderText="Preparation instructions" AcceptsReturn="True" MinHeight="72"/>
@@ -939,7 +950,7 @@
                 <ItemsControl ItemsSource="{Binding Menu.RecipeLines}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Border BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,4">
+                      <Border Classes="surface" BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,4">
                         <StackPanel Spacing="7">
                           <ComboBox ItemsSource="{Binding $parent[ItemsControl].DataContext.Menu.AvailableIngredients}" SelectedItem="{Binding SelectedIngredient}" PlaceholderText="Choose ingredient">
                             <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
@@ -976,7 +987,7 @@
         <Border Classes="surface" Grid.Column="0" Padding="10">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="8">
-              <TextBlock Text="Orders" FontSize="16" FontWeight="SemiBold"/>
+              <TextBlock Text="Orders"  Classes="section"/>
               <TextBox Text="{Binding Orders.Search}" PlaceholderText="Search order number, status or type"/>
               <Button Content="Refresh orders" Command="{Binding Orders.LoadCommand}"/>
             </StackPanel>
@@ -996,13 +1007,13 @@
         </Border>
         <ScrollViewer Grid.Column="1">
           <StackPanel Spacing="10">
-            <TextBlock Text="Create Draft Order" FontSize="24" FontWeight="SemiBold"/>
+            <TextBlock Text="Create Draft Order"  Classes="h1"/>
             <TextBlock Text="Orders snapshot menu names and prices when saved. Only active menu items can be added." Foreground="{DynamicResource InkSecondaryBrush}" TextWrapping="Wrap"/>
             <ComboBox ItemsSource="{Binding Orders.MenuItems}" SelectedItem="{Binding Orders.SelectedMenuItem}" PlaceholderText="Choose active menu item">
               <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
             <TextBox Text="{Binding Orders.Quantity}" PlaceholderText="Quantity (whole number)"/>
-            <Button Content="Add to order" Command="{Binding Orders.AddLineCommand}" HorizontalAlignment="Left"/>
+            <Button Classes="primary" Content="Add to order" Command="{Binding Orders.AddLineCommand}" HorizontalAlignment="Left"/>
             <TextBlock Text="Cart" FontWeight="SemiBold"/>
             <ListBox ItemsSource="{Binding Orders.Cart}" SelectedItem="{Binding Orders.SelectedCartLine}">
               <ListBox.ItemTemplate>
@@ -1034,7 +1045,7 @@
             <TextBlock Text="{Binding Orders.Success}" Foreground="{DynamicResource PositiveBrush}" TextWrapping="Wrap"/>
             <Border Classes="surface" Padding="12">
               <StackPanel Spacing="8">
-                <TextBlock Text="Selected Order" FontSize="16" FontWeight="SemiBold"/>
+                <TextBlock Text="Selected Order"  Classes="section"/>
                 <TextBlock Text="{Binding Orders.SelectedOrder.OrderNumber}"/>
                 <TextBlock Text="{Binding Orders.SelectedOrder.Status}"/>
                 <TextBlock Text="{Binding Orders.SelectedOrder.Type}"/>
@@ -1056,7 +1067,7 @@
                 <ItemsControl ItemsSource="{Binding Orders.SelectedOrder.InventoryTransactions}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Border Classes="surface" CornerRadius="4" Padding="8" Margin="0,3">
+                      <Border Classes="surface" CornerRadius="10" Padding="8" Margin="0,3">
                         <StackPanel Spacing="3">
                           <TextBlock Text="{Binding IngredientName}" FontWeight="SemiBold"/>
                           <TextBlock Text="{Binding QuantityDisplay, StringFormat='Base quantity delta: {0}'}"/>
