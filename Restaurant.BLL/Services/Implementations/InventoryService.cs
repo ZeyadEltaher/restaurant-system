@@ -102,6 +102,10 @@ public class InventoryService : IInventoryService
                     return Result.Failure(
                         "Opening stock packages require a packaging unit.");
 
+                if (unit.ConversionFactor <= 0)
+                    return Result.Failure(
+                        "The selected packaging unit has an invalid conversion factor.");
+
                 if (unit.StockBalance is null)
                     return Result.Failure(
                         "Stock balance for a selected unit was not found.");
@@ -285,6 +289,10 @@ public class InventoryService : IInventoryService
                 if (!unit.IsPackaging)
                     return Result.Failure(
                         "Purchases that create packages require a packaging unit.");
+
+                if (unit.ConversionFactor <= 0)
+                    return Result.Failure(
+                        "The selected packaging unit has an invalid conversion factor.");
 
                 if (unit.StockBalance is null)
                     return Result.Failure(
