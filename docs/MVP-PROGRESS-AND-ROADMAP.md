@@ -366,7 +366,7 @@ After meaningful changes, update this file with date, business decision, impleme
 
 **Goal:** redesign every existing Restaurant application view and shared interaction using the supplied Avalonia reference's visual language, while retaining Restaurant's real content, workflows, business rules and accessibility.
 
-**Primary design reference:** [UI Reference Specification](UI-REFERENCE-SPEC.md). The original uploaded XAML is intended to be preserved unchanged at `docs/ui-reference/MainWindow.axaml`. The uploaded source is currently available to the project operator as `MainWindow.axaml`; it must be copied into that repository path as a separate, non-runtime documentation asset. It must not be included as an application view or compiled resource.
+**Primary design reference:** [UI Reference Specification](UI-REFERENCE-SPEC.md). The original uploaded XAML is preserved byte-for-byte as `docs/ui-reference/MainWindow.axaml.gz`, with restoration instructions and a SHA-256 check in `docs/ui-reference/README.md`. The decompressed source is a separate documentation asset only; it must not be included as an application view or compiled resource.
 
 **Reference analysis:** the source is an 820-line Avalonia XAML dashboard. It defines Inter typography; a pale blue/lavender/mint blurred backdrop; translucent white glass surfaces and subtle edges; dark blue-grey text; royal-blue action states; 4px-based spacing; 16px panel / 10px control / 8px badge radii; shared button, tab, search, filter-chip, row, chart-bar and alert styles; and a two-column dashboard composition. Source timings include 140–180ms control transitions, 280ms row fade, 360ms chart-bar animation and 180ms alert fade/slide. Full detail and exact source token values are documented in `docs/UI-REFERENCE-SPEC.md`.
 
@@ -410,3 +410,30 @@ After meaningful changes, update this file with date, business decision, impleme
 - [ ] Run Release build and all automated tests, then complete manual visual/interaction acceptance for every module.
 
 **Status:** Phase 5 is in progress. A shared glass foundation and first pass across the existing module shell are committed, but complete view-by-view refinement and runtime acceptance are still outstanding. Do not describe the full UI redesign as finished until every checklist item above is verified.
+
+
+## 20. Phase 5 execution update — full implementation pass (2026-11-29)
+
+### Source preservation
+- Preserved the original 52,313-byte / 820-line uploaded XAML byte-for-byte in `docs/ui-reference/MainWindow.axaml.gz`. It is compressed only to avoid adding a large uncompressed reference file to the repository.
+- Recorded the original SHA-256 (`d9269ffff3e73c7ec3f02e5773440bf176de879d1a202091d4f5fb10e2c646e4`) and exact restore command in `docs/ui-reference/README.md`.
+
+### Implemented visual system
+- Refined `App.axaml` tokens and shared styles: pale gradient canvas, three ambient blurred fields, translucent glass surfaces and edges, Inter typography, 24px page titles, 16px section headings, consistent button/input geometry, selected/hover/pressed/disabled states and visible accent focus treatment.
+- Added the Restaurant application top bar with restrained monogram and workspace label; retained the five real module tabs and their existing selection binding.
+- Kept the ambient fields behind the full three-row shell and ensured they do not intercept input.
+- Applied shared glass cards to neutral padded panels and all existing module views. Added glass content panels around the Ingredients, Menu and Orders detail/edit workspaces.
+- Added concise page context for Ingredients, Units, Inventory and Menu. Promoted the main create/save actions to the reference's primary accent treatment.
+- Kept the actual inventory shortage warning distinct from neutral glass surfaces and preserved all existing commands, bindings, confirmation steps and business rules.
+- No fake dashboard, sample sales data, sample customers, fabricated charts or new business modules were introduced.
+
+### Structural checks
+- Checked the resulting MainWindow XAML for balanced element nesting, mismatched closing tags and duplicate attributes.
+- Confirmed all five existing tabs remain: Ingredients, Units, Inventory, Menu and Orders.
+- The reference source is documentation-only and is not referenced by the desktop project.
+
+### Verification
+- Final Release build, test suite and both self-contained desktop publish targets are being verified against the final branch head in GitHub Actions.
+- A source-level structural check is not a substitute for launching the app on a graphical Linux desktop. Runtime rendering, real pointer/keyboard interaction and window-resize acceptance require a graphical session; no screenshot or manual runtime result is claimed without that execution.
+
+**Implementation status:** all planned code-side Phase 5 styling and layout changes are committed. Final automated verification and graphical runtime acceptance are tracked separately; do not infer visual runtime success from a successful compile alone.
