@@ -1051,6 +1051,38 @@ public partial class InventoryServiceTests
 
 
     [Fact]
+    public async Task GetTransactionsAsync_ShouldReturnReadablePackageHistory()
+    {
+        await using var database = await TestDatabase.CreateAsync(
+            stockQuantity: 1_000_000,
+            unitStockQuantity: 1_000_000,
+            inventoryValue: 2_000);
+
+        var packageId = await database.Context.Ingredients
+            .Where(x => x.Id == database.IngredientId)
+            .Select(x => x.CurrentStockPackageId)
+            .SingleAsync();
+
+        var consume = await database.Service.ConsumeAsync(new ConsumeIngredientDto
+        {
+            IngredientId = database.IngredientId,
+            IngredientUnitId = database.BaseIngredientUnitId,
+            BaseQuantity = 0.25m
+        });
+        Assert.True(consume.IsSuccess);
+
+        var history = await database.Service.GetTransactionsAsync(database.IngredientId);
+        Assert.True(history.IsSuccess);
+
+        var transaction = Assert.Single(
+            history.Data!.Where(x => x.Type == InventoryTransactionType.Consumption));
+        Assert.Equal(-0.25m, transaction.BaseQuantityDelta);
+        Assert.Equal(-500m, transaction.InventoryValueDelta);
+        Assert.Equal("g", transaction.BaseUnitSymbol);
+        Assert.Equal(packageId!.Value, Assert.Single(transaction.StockPackageIds));
+    }
+
+    [Fact]
     public async Task SetCurrentStockPackageAsync_ShouldChangeSourceWithoutMovingStock()
     {
         await using var database = await TestDatabase.CreateAsync(
