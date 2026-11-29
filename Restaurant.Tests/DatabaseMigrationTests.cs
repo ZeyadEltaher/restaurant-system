@@ -1,0 +1,41 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Restaurant.DAL.Context;
+
+namespace Restaurant.Tests;
+
+public class DatabaseMigrationTests
+{
+    [Fact]
+    public async Task Migrations_ShouldCreateTheDesktopDatabaseAndSeedSystemUnits()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(connection)
+            .Options;
+
+        await using var context = new ApplicationDbContext(options);
+        await context.Database.MigrateAsync();
+
+        var migrations = await context.Database.GetAppliedMigrationsAsync();
+        Assert.NotEmpty(migrations);
+
+        var units = await context.Units
+            .AsNoTracking()
+            .ToListAsync();
+        Assert.NotEmpty(units);
+        Assert.Contains(units, unit => unit.IsSystem);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA table_info('Ingredients');";
+
+        await using var reader = await command.ExecuteReaderAsync();
+        var columns = new List<string>();
+        while (await reader.ReadAsync())
+            columns.Add(reader.GetString(1));
+
+        Assert.Contains("CurrentStockPackageId", columns);
+    }
+}

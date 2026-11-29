@@ -12,4 +12,5 @@ public interface IInventoryService
     Task<Result> ConsumeAsync(ConsumeIngredientDto dto);
     Task<Result> WasteAsync(WasteIngredientDto dto);
     Task<Result> PurchaseReturnAsync(PurchaseReturnDto dto);
+    Task<Result<List<InventoryTransactionDto>>> GetTransactionsAsync(int ingredientId);
 }

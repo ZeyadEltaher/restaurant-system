@@ -23,7 +23,7 @@ public partial class InventoryServiceTests
             new ConsumeIngredientDto
             {
                 IngredientId = database.IngredientId,
-                IngredientUnitId = database.IngredientUnitId,
+                IngredientUnitId = database.BaseIngredientUnitId,
                 BaseQuantity = 0.000001m
             });
 
@@ -45,10 +45,11 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         var transaction = await database.Context.InventoryTransactions
-            .SingleAsync();
+            .SingleAsync(x => x.Type == InventoryTransactionType.Consumption);
 
         Assert.Equal(-1, transaction.QuantityDelta);
-        Assert.Null(transaction.UnitQuantityDelta);
+        Assert.Equal(-1, transaction.UnitQuantityDelta);
+        Assert.Equal(InventoryPrecision.QuantityScale, transaction.ConversionFactorSnapshot);
         Assert.Equal(0, transaction.InventoryValueDelta);
     }
 
@@ -86,7 +87,9 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
@@ -109,7 +112,9 @@ public partial class InventoryServiceTests
         Assert.False(result.IsSuccess);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
@@ -131,7 +136,9 @@ public partial class InventoryServiceTests
         Assert.False(result.IsSuccess);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
@@ -159,7 +166,9 @@ public partial class InventoryServiceTests
         Assert.Equal(20_000, balance.InventoryValue);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
@@ -309,7 +318,9 @@ public partial class InventoryServiceTests
         Assert.Equal(0, balance.InventoryValue);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
 
         var unitBalance = await database.Context.IngredientStockBalances
             .SingleAsync(x => x.IngredientUnitId == database.IngredientUnitId);
@@ -371,6 +382,7 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         var transactions = await database.Context.InventoryTransactions
+            .Where(x => x.Type == InventoryTransactionType.Purchase)
             .OrderBy(x => x.Id)
             .ToListAsync();
 
@@ -425,7 +437,7 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         var transaction = await database.Context.InventoryTransactions
-            .SingleAsync();
+            .SingleAsync(x => x.Type == InventoryTransactionType.Purchase);
 
         Assert.Equal(InventoryTransactionType.Purchase, transaction.Type);
         Assert.Equal(3_000_000, transaction.QuantityDelta);
@@ -479,18 +491,20 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
-    public async Task AdjustmentInAsync_ShouldIncreaseBothBalancesWithoutChangingInventoryValue()
+    public async Task AdjustmentInAsync_ShouldIncreaseCurrentPackageAndApplyManualValue()
     {
         await using var database = await TestDatabase.CreateAsync(
             stockQuantity: 2_000_000,
             unitStockQuantity: 1_000_000,
             inventoryValue: 20_000);
 
-        await database.AddPackageAsync(
+        var package = await database.AddPackageAsync(
             originalQuantity: 1_000_000,
             remainingQuantity: 1_000_000,
             originalValue: 20_000,
@@ -506,8 +520,9 @@ public partial class InventoryServiceTests
             {
                 new AdjustmentStockLineDto
                 {
-                    IngredientUnitId = database.IngredientUnitId,
-                    Quantity = 2m
+                    IngredientUnitId = database.BaseIngredientUnitId,
+                    Quantity = 2m,
+                    ManualValue = 5m
                 }
             }
         });
@@ -515,39 +530,38 @@ public partial class InventoryServiceTests
         Assert.True(result.IsSuccess);
         await AssertInvariantsAsync(database);
 
-        var ingredient = await database.Context.Ingredients
-            .Include(x => x.StockBalance)
-            .Include(x => x.Units)
-                .ThenInclude(x => x.StockBalance)
-            .SingleAsync(x => x.Id == database.IngredientId);
+        var updatedPackage = await database.Context.StockPackages
+            .SingleAsync(x => x.Id == package.Id);
+        Assert.Equal(3_000_000, updatedPackage.RemainingQuantity);
+        Assert.Equal(20_500, updatedPackage.RemainingValue);
+        Assert.Equal(PackageStatus.Opened, updatedPackage.Status);
 
-        Assert.Equal(4_000_000, ingredient.StockBalance!.Quantity);
-        Assert.Equal(20_000, ingredient.StockBalance.InventoryValue);
-
-        Assert.Equal(
-            3_000_000,
-            ingredient.Units.Single(x => x.Id == database.IngredientUnitId)
-                .StockBalance!.Quantity);
+        var aggregate = await database.Context.StockBalances
+            .SingleAsync(x => x.IngredientId == database.IngredientId);
+        Assert.Equal(4_000_000, aggregate.Quantity);
+        Assert.Equal(20_500, aggregate.InventoryValue);
 
         var transaction = await database.Context.InventoryTransactions
+            .Include(x => x.PackageMovements)
             .SingleAsync(x => x.Type == InventoryTransactionType.AdjustmentIn);
-
-        Assert.Equal(InventoryTransactionType.AdjustmentIn, transaction.Type);
-        Assert.Null(transaction.UnitQuantityDelta);
         Assert.Equal(2_000_000, transaction.QuantityDelta);
-        Assert.Equal(0, transaction.InventoryValueDelta);
-        Assert.Equal("Physical stock correction", transaction.Notes);
+        Assert.Equal(500, transaction.InventoryValueDelta);
+        Assert.Equal(2_000_000, transaction.UnitQuantityDelta);
+        var movement = Assert.Single(transaction.PackageMovements);
+        Assert.Equal(package.Id, movement.StockPackageId);
+        Assert.Equal(2_000_000, movement.QuantityDelta);
+        Assert.Equal(500, movement.InventoryValueDelta);
     }
 
     [Fact]
-    public async Task AdjustmentOutAsync_ShouldAllowNegativeStockWithoutChangingInventoryValue()
+    public async Task AdjustmentOutAsync_ShouldKeepShortageOnCurrentPackageAndValueOnlyPositiveStock()
     {
         await using var database = await TestDatabase.CreateAsync(
             stockQuantity: 2_000_000,
             unitStockQuantity: 1_000_000,
             inventoryValue: 20_000);
 
-        await database.AddPackageAsync(
+        var package = await database.AddPackageAsync(
             originalQuantity: 1_000_000,
             remainingQuantity: 1_000_000,
             originalValue: 20_000,
@@ -562,7 +576,7 @@ public partial class InventoryServiceTests
             {
                 new AdjustmentStockLineDto
                 {
-                    IngredientUnitId = database.IngredientUnitId,
+                    IngredientUnitId = database.BaseIngredientUnitId,
                     Quantity = 2m
                 }
             }
@@ -571,27 +585,26 @@ public partial class InventoryServiceTests
         Assert.True(result.IsSuccess);
         await AssertInvariantsAsync(database);
 
-        var ingredient = await database.Context.Ingredients
-            .Include(x => x.StockBalance)
-            .Include(x => x.Units)
-                .ThenInclude(x => x.StockBalance)
-            .SingleAsync(x => x.Id == database.IngredientId);
+        var updatedPackage = await database.Context.StockPackages
+            .SingleAsync(x => x.Id == package.Id);
+        Assert.Equal(-1_000_000, updatedPackage.RemainingQuantity);
+        Assert.Equal(0, updatedPackage.RemainingValue);
+        Assert.Equal(PackageStatus.Opened, updatedPackage.Status);
 
-        Assert.Equal(0, ingredient.StockBalance!.Quantity);
-        Assert.Equal(20_000, ingredient.StockBalance.InventoryValue);
-
-        Assert.Equal(
-            -1_000_000,
-            ingredient.Units.Single(x => x.Id == database.IngredientUnitId)
-                .StockBalance!.Quantity);
+        var aggregate = await database.Context.StockBalances
+            .SingleAsync(x => x.IngredientId == database.IngredientId);
+        Assert.Equal(0, aggregate.Quantity);
+        Assert.Equal(0, aggregate.InventoryValue);
 
         var transaction = await database.Context.InventoryTransactions
+            .Include(x => x.PackageMovements)
             .SingleAsync(x => x.Type == InventoryTransactionType.AdjustmentOut);
-
-        Assert.Equal(InventoryTransactionType.AdjustmentOut, transaction.Type);
-        Assert.Null(transaction.UnitQuantityDelta);
         Assert.Equal(-2_000_000, transaction.QuantityDelta);
-        Assert.Equal(0, transaction.InventoryValueDelta);
+        Assert.Equal(-20_000, transaction.InventoryValueDelta);
+        var movement = Assert.Single(transaction.PackageMovements);
+        Assert.Equal(package.Id, movement.StockPackageId);
+        Assert.Equal(-2_000_000, movement.QuantityDelta);
+        Assert.Equal(-20_000, movement.InventoryValueDelta);
     }
 
     [Fact]
@@ -609,7 +622,7 @@ public partial class InventoryServiceTests
             {
                 new AdjustmentStockLineDto
                 {
-                    IngredientUnitId = database.IngredientUnitId,
+                    IngredientUnitId = database.BaseIngredientUnitId,
                     Quantity = 2m
                 },
                 new AdjustmentStockLineDto
@@ -637,12 +650,14 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
 
     [Fact]
-    public async Task ConsumeAsync_ShouldConsumeOldestOpenedPackagesBeforeUnopenedPackages()
+    public async Task ConsumeAsync_ShouldUseOnlyTheSelectedCurrentPackage()
     {
         await using var database = await TestDatabase.CreateAsync(
             stockQuantity: 3_000_000,
@@ -650,7 +665,6 @@ public partial class InventoryServiceTests
             inventoryValue: 30_000);
 
         var now = DateTime.UtcNow;
-
         var openedOldest = await database.AddPackageAsync(
             originalQuantity: 1_000_000,
             remainingQuantity: 500_000,
@@ -658,7 +672,6 @@ public partial class InventoryServiceTests
             remainingValue: 5_000,
             status: PackageStatus.Opened,
             createdAtUtc: now.AddMinutes(-30));
-
         var openedNewest = await database.AddPackageAsync(
             originalQuantity: 1_000_000,
             remainingQuantity: 500_000,
@@ -666,8 +679,7 @@ public partial class InventoryServiceTests
             remainingValue: 5_000,
             status: PackageStatus.Opened,
             createdAtUtc: now.AddMinutes(-20));
-
-        var unopened = await database.AddPackageAsync(
+        var selected = await database.AddPackageAsync(
             originalQuantity: 2_000_000,
             remainingQuantity: 2_000_000,
             originalValue: 20_000,
@@ -675,68 +687,33 @@ public partial class InventoryServiceTests
             status: PackageStatus.Unopened,
             createdAtUtc: now.AddMinutes(-40));
 
-        var result = await database.Service.ConsumeAsync(
-            new ConsumeIngredientDto
-            {
-                IngredientId = database.IngredientId,
-                IngredientUnitId = database.IngredientUnitId,
-                BaseQuantity = 0.75m
-            });
+        var result = await database.Service.ConsumeAsync(new ConsumeIngredientDto
+        {
+            IngredientId = database.IngredientId,
+            IngredientUnitId = database.BaseIngredientUnitId,
+            BaseQuantity = 0.75m
+        });
 
         Assert.True(result.IsSuccess);
+        await AssertInvariantsAsync(database);
 
-        var packages = await database.Context.Set<StockPackage>()
-            .ToDictionaryAsync(x => x.Id);
-
-        Assert.Equal(0, packages[openedOldest.Id].RemainingQuantity);
-        Assert.Equal(PackageStatus.Empty, packages[openedOldest.Id].Status);
-        Assert.Equal(0, packages[openedOldest.Id].RemainingValue);
-
-        Assert.Equal(250_000, packages[openedNewest.Id].RemainingQuantity);
-        Assert.Equal(PackageStatus.Opened, packages[openedNewest.Id].Status);
-        Assert.Equal(2_500, packages[openedNewest.Id].RemainingValue);
-
-        Assert.Equal(2_000_000, packages[unopened.Id].RemainingQuantity);
-        Assert.Equal(PackageStatus.Unopened, packages[unopened.Id].Status);
-        Assert.Equal(20_000, packages[unopened.Id].RemainingValue);
+        var packages = await database.Context.StockPackages.ToDictionaryAsync(x => x.Id);
+        Assert.Equal(500_000, packages[openedOldest.Id].RemainingQuantity);
+        Assert.Equal(500_000, packages[openedNewest.Id].RemainingQuantity);
+        Assert.Equal(1_250_000, packages[selected.Id].RemainingQuantity);
+        Assert.Equal(12_500, packages[selected.Id].RemainingValue);
 
         var transaction = await database.Context.InventoryTransactions
             .Include(x => x.PackageMovements)
-            .OrderByDescending(x => x.Id)
-            .FirstAsync(x => x.Type == InventoryTransactionType.Consumption);
-
-        Assert.Equal(-750_000, transaction.QuantityDelta);
-        Assert.Equal(-7_500, transaction.InventoryValueDelta);
-
-        Assert.Equal(2, transaction.PackageMovements.Count);
-
-        var movements = transaction.PackageMovements
-            .OrderBy(x => x.StockPackageId)
-            .ToList();
-
-        Assert.Equal(openedOldest.Id, movements[0].StockPackageId);
-        Assert.Equal(-500_000, movements[0].QuantityDelta);
-        Assert.Equal(-5_000, movements[0].InventoryValueDelta);
-
-        Assert.Equal(openedNewest.Id, movements[1].StockPackageId);
-        Assert.Equal(-250_000, movements[1].QuantityDelta);
-        Assert.Equal(-2_500, movements[1].InventoryValueDelta);
-
-        var unitBalance = await database.Context.Set<IngredientStockBalance>()
-            .SingleAsync(x => x.IngredientUnitId == database.IngredientUnitId);
-
-        Assert.Equal(2_250_000, unitBalance.Quantity);
-        Assert.Equal(0, unitBalance.UnassignedQuantity);
-
-        var stockBalance = await database.Context.Set<StockBalance>()
-            .SingleAsync(x => x.IngredientId == database.IngredientId);
-
-        Assert.Equal(2_250_000, stockBalance.Quantity);
-        Assert.Equal(22_500, stockBalance.InventoryValue);
+            .SingleAsync(x => x.Type == InventoryTransactionType.Consumption);
+        var movement = Assert.Single(transaction.PackageMovements);
+        Assert.Equal(selected.Id, movement.StockPackageId);
+        Assert.Equal(-750_000, movement.QuantityDelta);
+        Assert.Equal(-7_500, movement.InventoryValueDelta);
     }
 
     [Fact]
-    public async Task ConsumeAsync_ShouldRecordPackageShortageAsNegativeUnassignedQuantity()
+    public async Task ConsumeAsync_ShouldKeepRepeatedShortagesOnTheSamePackageAtZeroCost()
     {
         await using var database = await TestDatabase.CreateAsync(
             stockQuantity: 500_000,
@@ -751,49 +728,48 @@ public partial class InventoryServiceTests
             status: PackageStatus.Opened,
             createdAtUtc: DateTime.UtcNow);
 
-        var result = await database.Service.ConsumeAsync(
-            new ConsumeIngredientDto
-            {
-                IngredientId = database.IngredientId,
-                IngredientUnitId = database.IngredientUnitId,
-                BaseQuantity = 0.75m
-            });
+        var first = await database.Service.ConsumeAsync(new ConsumeIngredientDto
+        {
+            IngredientId = database.IngredientId,
+            IngredientUnitId = database.BaseIngredientUnitId,
+            BaseQuantity = 0.75m
+        });
+        var second = await database.Service.ConsumeAsync(new ConsumeIngredientDto
+        {
+            IngredientId = database.IngredientId,
+            IngredientUnitId = database.BaseIngredientUnitId,
+            BaseQuantity = 0.25m
+        });
 
-        Assert.True(result.IsSuccess);
+        Assert.True(first.IsSuccess);
+        Assert.True(second.IsSuccess);
+        await AssertInvariantsAsync(database);
 
-        var updatedPackage = await database.Context.Set<StockPackage>()
+        var updatedPackage = await database.Context.StockPackages
             .SingleAsync(x => x.Id == package.Id);
-
-        Assert.Equal(0, updatedPackage.RemainingQuantity);
+        Assert.Equal(-500_000, updatedPackage.RemainingQuantity);
         Assert.Equal(0, updatedPackage.RemainingValue);
-        Assert.Equal(PackageStatus.Empty, updatedPackage.Status);
+        Assert.Equal(PackageStatus.Opened, updatedPackage.Status);
 
-        var unitBalance = await database.Context.Set<IngredientStockBalance>()
-            .SingleAsync(x => x.IngredientUnitId == database.IngredientUnitId);
-
-        Assert.Equal(-250_000, unitBalance.Quantity);
-        Assert.Equal(-250_000, unitBalance.UnassignedQuantity);
-
-        var stockBalance = await database.Context.Set<StockBalance>()
-            .SingleAsync(x => x.IngredientId == database.IngredientId);
-
-        Assert.Equal(-250_000, stockBalance.Quantity);
-        Assert.Equal(0, stockBalance.InventoryValue);
-
-        var transaction = await database.Context.InventoryTransactions
+        var transactions = await database.Context.InventoryTransactions
             .Include(x => x.PackageMovements)
-            .FirstAsync(x => x.Type == InventoryTransactionType.Consumption);
+            .Where(x => x.Type == InventoryTransactionType.Consumption)
+            .OrderBy(x => x.Id)
+            .ToListAsync();
+        Assert.Equal(2, transactions.Count);
+        Assert.Equal(-5_000, transactions[0].InventoryValueDelta);
+        Assert.Equal(0, transactions[1].InventoryValueDelta);
+        Assert.All(transactions, transaction =>
+        {
+            var movement = Assert.Single(transaction.PackageMovements);
+            Assert.Equal(package.Id, movement.StockPackageId);
+        });
 
-        Assert.Equal(-750_000, transaction.QuantityDelta);
-        Assert.Equal(-5_000, transaction.InventoryValueDelta);
-
-        var movement = Assert.Single(transaction.PackageMovements);
-
-        Assert.Equal(package.Id, movement.StockPackageId);
-        Assert.Equal(-500_000, movement.QuantityDelta);
-        Assert.Equal(-5_000, movement.InventoryValueDelta);
+        var balance = await database.Context.StockBalances
+            .SingleAsync(x => x.IngredientId == database.IngredientId);
+        Assert.Equal(-500_000, balance.Quantity);
+        Assert.Equal(0, balance.InventoryValue);
     }
-
 
     [Fact]
     public async Task WasteAsync_ShouldConsumePackagesAndRecordWasteTransaction()
@@ -815,7 +791,7 @@ public partial class InventoryServiceTests
             new WasteIngredientDto
             {
                 IngredientId = database.IngredientId,
-                IngredientUnitId = database.IngredientUnitId,
+                IngredientUnitId = database.BaseIngredientUnitId,
                 BaseQuantity = 0.25m
             });
 
@@ -855,7 +831,7 @@ public partial class InventoryServiceTests
     }
 
     [Fact]
-    public async Task Adjustments_ShouldChangeUnassignedQuantityWithoutChangingPackages()
+    public async Task Adjustments_ShouldUpdateCurrentPackageAndPreserveManualValue()
     {
         await using var database = await TestDatabase.CreateAsync(
             stockQuantity: 1_000_000,
@@ -870,80 +846,53 @@ public partial class InventoryServiceTests
             status: PackageStatus.Unopened,
             createdAtUtc: DateTime.UtcNow);
 
-        var adjustmentIn = await database.Service.AdjustmentInAsync(
-            new AdjustStockDto
+        var adjustmentIn = await database.Service.AdjustmentInAsync(new AdjustStockDto
+        {
+            IngredientId = database.IngredientId,
+            Lines =
             {
-                IngredientId = database.IngredientId,
-                Lines =
+                new AdjustmentStockLineDto
                 {
-                    new AdjustmentStockLineDto
-                    {
-                        IngredientUnitId = database.IngredientUnitId,
-                        Quantity = 0.25m
-                    }
+                    IngredientUnitId = database.BaseIngredientUnitId,
+                    Quantity = 0.25m,
+                    ManualValue = 2.50m
                 }
-            });
-
+            }
+        });
         Assert.True(adjustmentIn.IsSuccess);
 
-        var adjustmentOut = await database.Service.AdjustmentOutAsync(
-            new AdjustStockDto
+        var adjustmentOut = await database.Service.AdjustmentOutAsync(new AdjustStockDto
+        {
+            IngredientId = database.IngredientId,
+            Lines =
             {
-                IngredientId = database.IngredientId,
-                Lines =
+                new AdjustmentStockLineDto
                 {
-                    new AdjustmentStockLineDto
-                    {
-                        IngredientUnitId = database.IngredientUnitId,
-                        Quantity = 0.5m
-                    }
+                    IngredientUnitId = database.BaseIngredientUnitId,
+                    Quantity = 0.5m
                 }
-            });
-
+            }
+        });
         Assert.True(adjustmentOut.IsSuccess);
         await AssertInvariantsAsync(database);
 
-        var updatedPackage = await database.Context.Set<StockPackage>()
+        var updatedPackage = await database.Context.StockPackages
             .SingleAsync(x => x.Id == package.Id);
-
-        Assert.Equal(1_000_000, updatedPackage.RemainingQuantity);
-        Assert.Equal(10_000, updatedPackage.RemainingValue);
-        Assert.Equal(PackageStatus.Unopened, updatedPackage.Status);
-
-        var unitBalance = await database.Context.Set<IngredientStockBalance>()
-            .SingleAsync(x => x.IngredientUnitId == database.IngredientUnitId);
-
-        Assert.Equal(750_000, unitBalance.Quantity);
-        Assert.Equal(-250_000, unitBalance.UnassignedQuantity);
-
-        var stockBalance = await database.Context.Set<StockBalance>()
-            .SingleAsync(x => x.IngredientId == database.IngredientId);
-
-        Assert.Equal(750_000, stockBalance.Quantity);
-        Assert.Equal(10_000, stockBalance.InventoryValue);
+        Assert.Equal(750_000, updatedPackage.RemainingQuantity);
+        Assert.Equal(6_150, updatedPackage.RemainingValue);
+        Assert.Equal(PackageStatus.Opened, updatedPackage.Status);
 
         var transactions = await database.Context.InventoryTransactions
-            .Where(x =>
-                x.Type == InventoryTransactionType.AdjustmentIn ||
-                x.Type == InventoryTransactionType.AdjustmentOut)
+            .Where(x => x.Type == InventoryTransactionType.AdjustmentIn ||
+                        x.Type == InventoryTransactionType.AdjustmentOut)
             .OrderBy(x => x.Id)
             .ToListAsync();
-
         Assert.Equal(2, transactions.Count);
-
-        Assert.Equal(
-            InventoryTransactionType.AdjustmentIn,
-            transactions[0].Type);
         Assert.Equal(250_000, transactions[0].QuantityDelta);
-        Assert.Equal(0, transactions[0].InventoryValueDelta);
-
-        Assert.Equal(
-            InventoryTransactionType.AdjustmentOut,
-            transactions[1].Type);
+        Assert.Equal(250, transactions[0].InventoryValueDelta);
         Assert.Equal(-500_000, transactions[1].QuantityDelta);
-        Assert.Equal(0, transactions[1].InventoryValueDelta);
+        Assert.Equal(-4_100, transactions[1].InventoryValueDelta);
     }
-
 
     [Fact]
     public async Task OpenStockAsync_ShouldCreatePackagesAndCalculateRemainingValues()
@@ -1102,6 +1051,160 @@ public partial class InventoryServiceTests
 
 
     [Fact]
+    public async Task GetTransactionsAsync_ShouldReturnReadablePackageHistory()
+    {
+        await using var database = await TestDatabase.CreateAsync(
+            stockQuantity: 1_000_000,
+            unitStockQuantity: 1_000_000,
+            inventoryValue: 2_000);
+
+        var packageId = await database.Context.Ingredients
+            .Where(x => x.Id == database.IngredientId)
+            .Select(x => x.CurrentStockPackageId)
+            .SingleAsync();
+
+        var consume = await database.Service.ConsumeAsync(new ConsumeIngredientDto
+        {
+            IngredientId = database.IngredientId,
+            IngredientUnitId = database.BaseIngredientUnitId,
+            BaseQuantity = 0.25m
+        });
+        Assert.True(consume.IsSuccess);
+
+        var history = await database.Service.GetTransactionsAsync(database.IngredientId);
+        Assert.True(history.IsSuccess);
+
+        var transaction = Assert.Single(
+            history.Data!.Where(x => x.Type == InventoryTransactionType.Consumption));
+        Assert.Equal(-0.25m, transaction.BaseQuantityDelta);
+        Assert.Equal(-5m, transaction.InventoryValueDelta);
+        Assert.Equal("kg", transaction.BaseUnitSymbol);
+        Assert.Equal(packageId!.Value, Assert.Single(transaction.StockPackageIds));
+    }
+
+    [Fact]
+    public async Task SetCurrentStockPackageAsync_ShouldChangeSourceWithoutMovingStock()
+    {
+        await using var database = await TestDatabase.CreateAsync(
+            stockQuantity: 2_000_000,
+            unitStockQuantity: 2_000_000,
+            inventoryValue: 20_000);
+
+        var first = await database.AddPackageAsync(
+            originalQuantity: 1_000_000,
+            remainingQuantity: 1_000_000,
+            originalValue: 10_000,
+            remainingValue: 10_000,
+            status: PackageStatus.Opened,
+            createdAtUtc: DateTime.UtcNow.AddMinutes(-2));
+
+        var second = await database.AddPackageAsync(
+            originalQuantity: 1_000_000,
+            remainingQuantity: 1_000_000,
+            originalValue: 10_000,
+            remainingValue: 10_000,
+            status: PackageStatus.Opened,
+            createdAtUtc: DateTime.UtcNow.AddMinutes(-1));
+
+        var quantityBefore = await database.Context.StockBalances
+            .Where(x => x.IngredientId == database.IngredientId)
+            .Select(x => x.Quantity)
+            .SingleAsync();
+        var valueBefore = await database.Context.StockBalances
+            .Where(x => x.IngredientId == database.IngredientId)
+            .Select(x => x.InventoryValue)
+            .SingleAsync();
+        var transactionCountBefore =
+            await database.Context.InventoryTransactions.CountAsync();
+
+        var result = await database.IngredientService.SetCurrentStockPackageAsync(
+            new SetCurrentStockPackageDto
+            {
+                IngredientId = database.IngredientId,
+                StockPackageId = first.Id
+            });
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(first.Id, result.Data!.CurrentStockPackageId);
+        var otherOpened = Assert.Single(result.Data.OtherOpenedPackages);
+        Assert.Equal(second.Id, otherOpened.Id);
+        Assert.Equal(database.IngredientUnitId, otherOpened.IngredientUnitId);
+
+        var ingredient = await database.Context.Ingredients
+            .SingleAsync(x => x.Id == database.IngredientId);
+        Assert.Equal(first.Id, ingredient.CurrentStockPackageId);
+
+        Assert.Equal(quantityBefore, await database.Context.StockBalances
+            .Where(x => x.IngredientId == database.IngredientId)
+            .Select(x => x.Quantity)
+            .SingleAsync());
+        Assert.Equal(valueBefore, await database.Context.StockBalances
+            .Where(x => x.IngredientId == database.IngredientId)
+            .Select(x => x.InventoryValue)
+            .SingleAsync());
+        Assert.Equal(transactionCountBefore,
+            await database.Context.InventoryTransactions.CountAsync());
+    }
+
+    [Fact]
+    public async Task PurchaseReturnAsync_ShouldRejectCurrentStockSource()
+    {
+        await using var database = await TestDatabase.CreateAsync(
+            stockQuantity: 1_000_000,
+            unitStockQuantity: 1_000_000,
+            inventoryValue: 2_000);
+
+        var packageId = await database.Context.Ingredients
+            .Where(x => x.Id == database.IngredientId)
+            .Select(x => x.CurrentStockPackageId)
+            .SingleAsync();
+
+        var result = await database.Service.PurchaseReturnAsync(new PurchaseReturnDto
+        {
+            IngredientId = database.IngredientId,
+            StockPackageId = packageId!.Value
+        });
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("current stock source", result.Message);
+        Assert.Equal(1_000_000, (await database.Context.StockPackages
+            .SingleAsync(x => x.Id == packageId)).RemainingQuantity);
+        Assert.Empty(await database.Context.InventoryTransactions
+            .Where(x => x.Type == InventoryTransactionType.PurchaseReturn)
+            .ToListAsync());
+    }
+
+    [Fact]
+    public async Task PurchaseReturnAsync_ShouldRejectNegativePackageBalance()
+    {
+        await using var database = await TestDatabase.CreateAsync(
+            stockQuantity: -1_000_000,
+            unitStockQuantity: -1_000_000,
+            inventoryValue: 0);
+
+        var packageId = await database.Context.Ingredients
+            .Where(x => x.Id == database.IngredientId)
+            .Select(x => x.CurrentStockPackageId)
+            .SingleAsync();
+
+        var ingredient = await database.Context.Ingredients
+            .SingleAsync(x => x.Id == database.IngredientId);
+        ingredient.CurrentStockPackageId = null;
+        await database.Context.SaveChangesAsync();
+
+        var result = await database.Service.PurchaseReturnAsync(new PurchaseReturnDto
+        {
+            IngredientId = database.IngredientId,
+            StockPackageId = packageId!.Value
+        });
+
+        Assert.False(result.IsSuccess);
+        Assert.Empty(await database.Context.InventoryTransactions
+            .Where(x => x.Type == InventoryTransactionType.PurchaseReturn)
+            .ToListAsync());
+    }
+
+    [Fact]
     public async Task PurchaseReturnAsync_ShouldReturnEntireRemainingPackageAndUpdateBothBalances()
     {
         await using var database = await TestDatabase.CreateAsync(
@@ -1209,10 +1312,13 @@ private sealed class TestDatabase : IAsyncDisposable
 
         public ApplicationDbContext Context { get; }
         public InventoryService Service { get; }
+        public IngredientService IngredientService { get; }
 
         public int IngredientId { get; private set; }
         public int IngredientUnitId { get; private set; }
+        public int BaseIngredientUnitId { get; private set; }
         public int SecondaryPackagingIngredientUnitId { get; private set; }
+        private long _seedPackageId;
 
         private TestDatabase(
             SqliteConnection connection,
@@ -1220,7 +1326,9 @@ private sealed class TestDatabase : IAsyncDisposable
         {
             _connection = connection;
             Context = context;
-            Service = new InventoryService(new UnitOfWork(context));
+            var unitOfWork = new UnitOfWork(context);
+            Service = new InventoryService(unitOfWork);
+            IngredientService = new IngredientService(unitOfWork);
         }
 
         public static async Task<TestDatabase> CreateAsync(
@@ -1299,7 +1407,7 @@ private sealed class TestDatabase : IAsyncDisposable
                 StockBalance = new IngredientStockBalance
                 {
                     Quantity = unitStockQuantity,
-                    UnassignedQuantity = unitStockQuantity,
+                    UnassignedQuantity = 0,
                     InventoryValue = inventoryValue,
                     UpdatedAtUtc = now
                 }
@@ -1328,12 +1436,51 @@ private sealed class TestDatabase : IAsyncDisposable
 
             await context.SaveChangesAsync();
 
+            long seedPackageId = 0;
+
+            if (unitStockQuantity != 0)
+            {
+                var seedTransaction = new InventoryTransaction
+                {
+                    IngredientId = ingredient.Id,
+                    IngredientUnitId = selectedIngredientUnit.Id,
+                    Type = InventoryTransactionType.BalanceReset,
+                    QuantityDelta = unitStockQuantity,
+                    InventoryValueDelta = inventoryValue,
+                    CreatedAtUtc = now
+                };
+
+                var seedPackage = new StockPackage
+                {
+                    IngredientUnit = selectedIngredientUnit,
+                    CreatedFromTransaction = seedTransaction,
+                    OriginalQuantity = Math.Max(1L, unitStockQuantity),
+                    RemainingQuantity = unitStockQuantity,
+                    OriginalValue = inventoryValue,
+                    RemainingValue = inventoryValue,
+                    Status = unitStockQuantity == 0
+                        ? PackageStatus.Empty
+                        : PackageStatus.Opened,
+                    CreatedAtUtc = now
+                };
+
+                context.InventoryTransactions.Add(seedTransaction);
+                context.StockPackages.Add(seedPackage);
+                await context.SaveChangesAsync();
+
+                ingredient.CurrentStockPackageId = seedPackage.Id;
+                seedPackageId = seedPackage.Id;
+                await context.SaveChangesAsync();
+            }
+
             return new TestDatabase(connection, context)
             {
                 IngredientId = ingredient.Id,
                 IngredientUnitId = selectedIngredientUnit.Id,
+                BaseIngredientUnitId = baseIngredientUnit.Id,
                 SecondaryPackagingIngredientUnitId =
-                    secondaryPackagingIngredientUnit.Id
+                    secondaryPackagingIngredientUnit.Id,
+                _seedPackageId = seedPackageId
             };
         }
 
@@ -1372,13 +1519,24 @@ private sealed class TestDatabase : IAsyncDisposable
                 CreatedAtUtc = createdAtUtc
             };
 
+            if (_seedPackageId != 0)
+            {
+                var ingredient = await Context.Ingredients
+                    .SingleAsync(x => x.Id == IngredientId);
+                ingredient.CurrentStockPackageId = null;
+
+                var seedPackage = await Context.StockPackages
+                    .SingleAsync(x => x.Id == _seedPackageId);
+                Context.StockPackages.Remove(seedPackage);
+                _seedPackageId = 0;
+            }
+
             Context.Add(package);
+            await Context.SaveChangesAsync();
 
-            var unitBalance = await Context.Set<IngredientStockBalance>()
-                .SingleAsync(x => x.IngredientUnitId == IngredientUnitId);
-
-            unitBalance.UnassignedQuantity -= remainingQuantity;
-
+            var owner = await Context.Ingredients
+                .SingleAsync(x => x.Id == IngredientId);
+            owner.CurrentStockPackageId = package.Id;
             await Context.SaveChangesAsync();
 
             return package;

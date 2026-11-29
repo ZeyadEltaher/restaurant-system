@@ -28,6 +28,9 @@ public sealed class IngredientsViewModel : ViewModelBase
     private int? _detailsIngredientId;
     private bool _isRefreshingIngredients;
 
+    public event EventHandler? CurrentStockSourceChanged;
+    public event EventHandler? IngredientDetailsChanged;
+
     private IngredientUnitDto? _selectedSourceUnit;
     private StockPackageDto? _selectedSourcePackage;
     private bool _isSourceChangePending;
@@ -79,7 +82,8 @@ public sealed class IngredientsViewModel : ViewModelBase
 
                 if (value is not null)
                 {
-                    foreach (var package in value.Packages)
+                    foreach (var package in value.Packages.Where(
+                                 package => package.Status != PackageStatus.Returned))
                         SourcePackages.Add(package);
                 }
 
@@ -285,6 +289,12 @@ public sealed class IngredientsViewModel : ViewModelBase
         }
     }
 
+    public async Task RefreshSelectedIngredientAsync()
+    {
+        if (SelectedIngredient is not null)
+            await LoadSelectedIngredientDetailsAsync(SelectedIngredient);
+    }
+
     private async Task LoadSelectedIngredientDetailsAsync(
         IngredientListDto? ingredient)
     {
@@ -439,6 +449,7 @@ public sealed class IngredientsViewModel : ViewModelBase
             IsPackaging = false;
 
             await LoadSelectedIngredientDetailsAsync(SelectedIngredient);
+            IngredientDetailsChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)
         {
@@ -579,6 +590,7 @@ public sealed class IngredientsViewModel : ViewModelBase
             OtherOpenedPackages.Clear();
 
             await LoadSelectedIngredientDetailsAsync(SelectedIngredient);
+            CurrentStockSourceChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)
         {

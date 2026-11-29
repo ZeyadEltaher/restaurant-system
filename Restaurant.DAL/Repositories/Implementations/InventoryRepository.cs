@@ -17,6 +17,7 @@ public class InventoryRepository : IInventoryRepository
     public async Task<Ingredient?> GetForInventoryUpdateAsync(int ingredientId)
     {
         return await _context.Ingredients
+            .Include(x => x.BaseUnit)
             .Include(x => x.StockBalance)
             .Include(x => x.Units)
                 .ThenInclude(x => x.StockBalance)
@@ -34,6 +35,24 @@ public class InventoryRepository : IInventoryRepository
             .AnyAsync(x =>
                 x.IngredientId == ingredientId &&
                 x.Type == InventoryTransactionType.OpeningStock);
+    }
+
+    public async Task<List<InventoryTransaction>> GetTransactionsAsync(
+        int ingredientId,
+        int take = 200)
+    {
+        return await _context.InventoryTransactions
+            .AsNoTracking()
+            .Where(x => x.IngredientId == ingredientId)
+            .Include(x => x.IngredientUnit)
+                .ThenInclude(x => x!.Unit)
+            .Include(x => x.Ingredient)
+                .ThenInclude(x => x.BaseUnit)
+            .Include(x => x.PackageMovements)
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .ThenByDescending(x => x.Id)
+            .Take(Math.Clamp(take, 1, 500))
+            .ToListAsync();
     }
 
     public void AddTransaction(InventoryTransaction transaction)

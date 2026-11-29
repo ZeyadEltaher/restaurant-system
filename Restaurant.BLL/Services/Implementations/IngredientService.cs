@@ -165,6 +165,7 @@ public class IngredientService : IIngredientService
                     IngredientUnitId = unit.Id,
                     UnitName = unit.Unit.Name,
                     UnitSymbol = unit.Unit.Symbol,
+                    BaseUnitSymbol = ingredient.BaseUnit.Symbol,
                     RemainingQuantity = package.RemainingQuantity,
                     RemainingValue = package.RemainingValue,
                     Status = package.Status,

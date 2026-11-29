@@ -7,6 +7,7 @@ public sealed class AdjustmentStockLineViewModel : ObservableObject
 {
     private IngredientUnitDto? _selectedUnit;
     private decimal _quantity;
+    private decimal _manualValue;
 
     public IngredientUnitDto? SelectedUnit
     {
@@ -18,5 +19,11 @@ public sealed class AdjustmentStockLineViewModel : ObservableObject
     {
         get => _quantity;
         set => SetProperty(ref _quantity, value);
+    }
+
+    public decimal ManualValue
+    {
+        get => _manualValue;
+        set => SetProperty(ref _manualValue, value);
     }
 }

@@ -10,5 +10,8 @@ public class IngredientUnitDto
     public bool IsPackaging { get; set; }
     public long StockQuantity { get; set; }
 
+    public decimal StockQuantityDisplay =>
+        StockQuantity / (decimal)Restaurant.DAL.Entities.InventoryPrecision.QuantityScale;
+
     public List<StockPackageDto> Packages { get; set; } = [];
 }

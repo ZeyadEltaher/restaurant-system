@@ -1,0 +1,48 @@
+name: Desktop Packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - mvp/client-ready-inventory
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: linux-x64
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Restaurant.Desktop/Restaurant.Desktop.csproj
+
+      - name: Publish self-contained desktop app
+        run: dotnet publish Restaurant.Desktop/Restaurant.Desktop.csproj --configuration Release --runtime ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=false --output ./artifacts/${{ matrix.rid }}
+
+      - name: Upload desktop package
+        uses: actions/upload-artifact@v4
+        with:
+          name: restaurant-desktop-${{ matrix.rid }}
+          path: ./artifacts/${{ matrix.rid }}
+          if-no-files-found: error
+          retention-days: 14

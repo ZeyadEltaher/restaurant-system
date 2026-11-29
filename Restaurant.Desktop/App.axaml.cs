@@ -1,7 +1,10 @@
+using System;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Restaurant.DAL.Context;
 using Restaurant.Desktop.Infrastructure;
 using Restaurant.Desktop.ViewModels;
 using Restaurant.Desktop.Views;
@@ -40,9 +43,22 @@ public partial class App : Application
 
             mainWindow.Opened += async (_, _) =>
             {
-                await mainViewModel.Ingredients.LoadAsync();
-                await mainViewModel.Units.LoadAsync();
-                await mainViewModel.Inventory.LoadAsync();
+                try
+                {
+                    var database = _appScope.ServiceProvider
+                        .GetRequiredService<ApplicationDbContext>();
+
+                    await database.Database.MigrateAsync();
+
+                    await mainViewModel.Ingredients.LoadAsync();
+                    await mainViewModel.Units.LoadAsync();
+                    await mainViewModel.Inventory.LoadAsync();
+                }
+                catch (Exception ex)
+                {
+                    mainViewModel.StartupError =
+                        $"The local database could not be initialized. {ex.Message}";
+                }
             };
 
             desktop.MainWindow = mainWindow;
