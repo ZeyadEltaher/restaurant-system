@@ -342,7 +342,7 @@ public sealed class InventoryViewModel : ViewModelBase
             PackagingUnits.Clear();
             ReturnablePackages.Clear();
 
-            foreach (var unit in result.Data!.Units
+            foreach (var unit in result.Data!.Units)
             {
                 IngredientUnits.Add(unit);
 
