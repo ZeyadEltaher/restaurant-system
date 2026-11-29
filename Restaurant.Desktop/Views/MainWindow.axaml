@@ -985,6 +985,81 @@
         </ScrollViewer>
       </Grid>
     </TabItem>
+    <TabItem Header="Orders">
+      <Grid ColumnDefinitions="360,*" Margin="20" ColumnSpacing="16">
+        <Border Grid.Column="0" BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="10">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Spacing="8">
+              <TextBlock Text="Orders" FontSize="22" FontWeight="Bold"/>
+              <Button Content="Refresh orders" Command="{Binding Orders.LoadCommand}"/>
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Orders.Items}" SelectedItem="{Binding Orders.SelectedOrder}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="6" Spacing="3">
+                    <TextBlock Text="{Binding OrderNumber}" FontWeight="Bold"/>
+                    <TextBlock Text="{Binding Status}"/>
+                    <TextBlock Text="{Binding TotalMinorUnits, StringFormat='Total: {0} piastres'}"/>
+                    <TextBlock Text="{Binding CreatedAtUtc}"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+        <ScrollViewer Grid.Column="1">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Create Draft Order" FontSize="24" FontWeight="Bold"/>
+            <TextBlock Text="Orders snapshot menu names and prices when saved. Only active menu items can be added." Foreground="Gray" TextWrapping="Wrap"/>
+            <ComboBox ItemsSource="{Binding Orders.MenuItems}" SelectedItem="{Binding Orders.SelectedMenuItem}" PlaceholderText="Choose active menu item">
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBox Text="{Binding Orders.Quantity}" PlaceholderText="Quantity (whole number)"/>
+            <Button Content="Add to order" Command="{Binding Orders.AddLineCommand}" HorizontalAlignment="Left"/>
+            <TextBlock Text="Cart" FontWeight="Bold"/>
+            <ItemsControl ItemsSource="{Binding Orders.Cart}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding MenuItemId, StringFormat='Menu item ID: {0}'}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBox Text="{Binding Orders.Notes}" PlaceholderText="Order notes" AcceptsReturn="True" MinHeight="60"/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="Dine in" Command="{Binding Orders.LoadCommand}" IsEnabled="False"/>
+              <ComboBox SelectedIndex="{Binding Orders.Type}">
+                <ComboBoxItem Content="Dine in" Tag="1"/>
+                <ComboBoxItem Content="Takeaway" Tag="2"/>
+              </ComboBox>
+            </StackPanel>
+            <Button Content="Save draft order" Command="{Binding Orders.SaveCommand}" IsEnabled="{Binding !Orders.IsBusy}" HorizontalAlignment="Left"/>
+            <TextBlock Text="{Binding Orders.Error}" Foreground="Red" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Orders.Success}" Foreground="Green" TextWrapping="Wrap"/>
+            <Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="12">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Selected Order" FontSize="20" FontWeight="Bold"/>
+                <TextBlock Text="{Binding Orders.SelectedOrder.OrderNumber}"/>
+                <TextBlock Text="{Binding Orders.SelectedOrder.Status}"/>
+                <ItemsControl ItemsSource="{Binding Orders.SelectedOrder.Lines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding MenuItemName}"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel>
+                  <Button Content="Confirm" Command="{Binding Orders.ConfirmCommand}" Margin="2"/>
+                  <Button Content="Preparing" Command="{Binding Orders.PrepareCommand}" Margin="2"/>
+                  <Button Content="Ready" Command="{Binding Orders.ReadyCommand}" Margin="2"/>
+                  <Button Content="Complete" Command="{Binding Orders.CompleteCommand}" Margin="2"/>
+                  <Button Content="Cancel" Command="{Binding Orders.CancelCommand}" Margin="2"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </TabItem>
 </TabControl>
 </Grid>
 </Window>
