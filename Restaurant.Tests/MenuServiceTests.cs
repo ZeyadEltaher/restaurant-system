@@ -77,7 +77,7 @@ public class MenuServiceTests
             }]
         });
         Assert.False(result.IsSuccess);
-        Assert.Contains("active ingredient", result.Message!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("active ingredient", result.Message!.ToLowerInvariant());
     }
 
     [Fact]
