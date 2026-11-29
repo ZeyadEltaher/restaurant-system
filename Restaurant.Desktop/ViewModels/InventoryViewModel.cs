@@ -304,8 +304,9 @@ public sealed class InventoryViewModel : ViewModelBase
             IngredientUnits.Clear();
             MeasurementUnits.Clear();
             PackagingUnits.Clear();
+            ReturnablePackages.Clear();
 
-            foreach (var unit in result.Data!.Units)
+            foreach (var unit in result.Data!.Units
             {
                 IngredientUnits.Add(unit);
 
@@ -347,7 +348,6 @@ public sealed class InventoryViewModel : ViewModelBase
                 ErrorMessage = history.Message;
             }
 
-            InventoryDataChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)
         {
@@ -745,6 +745,7 @@ public sealed class InventoryViewModel : ViewModelBase
             lines.Clear();
 
             await LoadAsync();
+            InventoryDataChanged?.Invoke(this, EventArgs.Empty);
 
             SuccessMessage = message;
         }
