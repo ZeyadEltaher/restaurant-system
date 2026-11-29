@@ -192,7 +192,7 @@
                                                 StringFormat='Package #{0}'}"
                                                        FontWeight="Bold"/>
 
-                                            <TextBlock Text="{Binding RemainingQuantityDisplay,
+                                            <TextBlock Text="{Binding RemainingQuantityWithUnitDisplay,
                                                 StringFormat='Remaining quantity: {0}'}"
                                                        FontSize="12"/>
 
@@ -706,7 +706,7 @@
                                         <TextBlock Text="{Binding Id, StringFormat='Package #{0}'}"
                                                    FontWeight="Bold"/>
                                         <TextBlock Text="{Binding UnitName}"/>
-                                        <TextBlock Text="{Binding RemainingQuantityDisplay, StringFormat='Remaining: {0}'}"/>
+                                        <TextBlock Text="{Binding RemainingQuantityWithUnitDisplay, StringFormat='Remaining: {0}'}"/>
                                         <TextBlock Text="{Binding RemainingValueDisplay, StringFormat='Value: {0} EGP'}"/>
                                     </StackPanel>
                                 </DataTemplate>
