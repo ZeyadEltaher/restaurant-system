@@ -17,6 +17,7 @@ public class InventoryRepository : IInventoryRepository
     public async Task<Ingredient?> GetForInventoryUpdateAsync(int ingredientId)
     {
         return await _context.Ingredients
+            .Include(x => x.BaseUnit)
             .Include(x => x.StockBalance)
             .Include(x => x.Units)
                 .ThenInclude(x => x.StockBalance)
