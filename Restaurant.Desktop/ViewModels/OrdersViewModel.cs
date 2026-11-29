@@ -19,7 +19,7 @@ public sealed class OrdersViewModel : ViewModelBase
     private MenuItemDto? _selectedMenuItem;
     private OrderDto? _selectedOrder;
     private OrderCartLineViewModel? _selectedCartLine;
-    private bool _busy;
+    private bool _busy, _needsShortageConfirmation;
 
     public ObservableCollection<MenuItemDto> MenuItems { get; } = [];
     public ObservableCollection<OrderDto> Items { get; } = [];
@@ -32,6 +32,7 @@ public sealed class OrdersViewModel : ViewModelBase
     public string Success { get => _success; private set => SetProperty(ref _success, value); }
     public int Type { get => _type; set => SetProperty(ref _type, value); }
     public bool IsBusy { get => _busy; private set => SetProperty(ref _busy, value); }
+    public bool NeedsShortageConfirmation { get => _needsShortageConfirmation; private set => SetProperty(ref _needsShortageConfirmation, value); }
     public long CartTotalMinorUnits => Cart.Sum(x => (long)x.Quantity * x.UnitPriceMinorUnits);
     public string CartTotalDisplay => $"{CartTotalMinorUnits / 100m:0.00} EGP";
     public MenuItemDto? SelectedMenuItem { get => _selectedMenuItem; set => SetProperty(ref _selectedMenuItem, value); }
@@ -44,6 +45,7 @@ public sealed class OrdersViewModel : ViewModelBase
     public IRelayCommand NewDraftCommand { get; }
     public IAsyncRelayCommand SaveCommand { get; }
     public IAsyncRelayCommand ConfirmCommand { get; }
+    public IAsyncRelayCommand ConfirmWithShortageCommand { get; }
     public IAsyncRelayCommand PrepareCommand { get; }
     public IAsyncRelayCommand ReadyCommand { get; }
     public IAsyncRelayCommand CompleteCommand { get; }
@@ -59,6 +61,7 @@ public sealed class OrdersViewModel : ViewModelBase
         NewDraftCommand = new RelayCommand(NewDraft);
         SaveCommand = new AsyncRelayCommand(SaveAsync);
         ConfirmCommand = Transition("Confirmed");
+        ConfirmWithShortageCommand = Transition("Confirmed", true);
         PrepareCommand = Transition("Preparing");
         ReadyCommand = Transition("Ready");
         CompleteCommand = Transition("Completed");
@@ -167,16 +170,27 @@ public sealed class OrdersViewModel : ViewModelBase
         finally { IsBusy = false; }
     }
 
-    private IAsyncRelayCommand Transition(string status) => new AsyncRelayCommand(async () =>
+    private IAsyncRelayCommand Transition(string status, bool allowShortage = false) => new AsyncRelayCommand(async () =>
     {
         if (SelectedOrder is null) { Error = "Select an order first."; return; }
         IsBusy = true; Error = Success = "";
         try
         {
             var id = SelectedOrder.Id;
-            var result = await _orders.TransitionAsync(id, status);
-            if (!result.IsSuccess) Error = result.Message ?? "Status update failed.";
-            else { Success = result.Message ?? "Order updated."; await LoadAsync(); SelectedOrder = Items.FirstOrDefault(x => x.Id == id); }
+            var result = await _orders.TransitionAsync(id, status, allowShortage);
+            if (!result.IsSuccess)
+            {
+                var message = result.Message ?? "Status update failed.";
+                NeedsShortageConfirmation = status == "Confirmed" && message.StartsWith("SHORTAGE:", StringComparison.Ordinal);
+                Error = NeedsShortageConfirmation ? message["SHORTAGE:".Length..].Trim() : message;
+            }
+            else
+            {
+                NeedsShortageConfirmation = false;
+                Success = result.Message ?? "Order updated.";
+                await LoadAsync();
+                SelectedOrder = Items.FirstOrDefault(x => x.Id == id);
+            }
         }
         catch (Exception ex) { Error = ex.Message; }
         finally { IsBusy = false; }
