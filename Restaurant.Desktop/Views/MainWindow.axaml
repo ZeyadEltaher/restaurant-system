@@ -1006,9 +1006,10 @@
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="8">
               <TextBlock Text="Orders" FontSize="22" FontWeight="Bold"/>
+              <TextBox Text="{Binding Orders.Search}" PlaceholderText="Search order number, status or type"/>
               <Button Content="Refresh orders" Command="{Binding Orders.LoadCommand}"/>
             </StackPanel>
-            <ListBox ItemsSource="{Binding Orders.Items}" SelectedItem="{Binding Orders.SelectedOrder}">
+            <ListBox ItemsSource="{Binding Orders.FilteredItems}" SelectedItem="{Binding Orders.SelectedOrder}">
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <StackPanel Margin="6" Spacing="3">
@@ -1032,19 +1033,32 @@
             <TextBox Text="{Binding Orders.Quantity}" PlaceholderText="Quantity (whole number)"/>
             <Button Content="Add to order" Command="{Binding Orders.AddLineCommand}" HorizontalAlignment="Left"/>
             <TextBlock Text="Cart" FontWeight="Bold"/>
-            <ItemsControl ItemsSource="{Binding Orders.Cart}">
-              <ItemsControl.ItemTemplate>
+            <ListBox ItemsSource="{Binding Orders.Cart}" SelectedItem="{Binding Orders.SelectedCartLine}">
+              <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding MenuItemId, StringFormat='Menu item ID: {0}'}"/>
+                  <Grid ColumnDefinitions="*,Auto,Auto" Margin="4">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                      <TextBlock Text="{Binding MenuItemName}" FontWeight="Bold"/>
+                      <TextBlock Text="{Binding UnitPriceDisplay}" Foreground="Gray"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Quantity, StringFormat='x {0}'}" VerticalAlignment="Center" Margin="10,0"/>
+                    <TextBlock Grid.Column="2" Text="{Binding LineTotalDisplay}" VerticalAlignment="Center"/>
+                  </Grid>
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Content="Remove selected cart line" Command="{Binding Orders.RemoveCartCommand}" HorizontalAlignment="Left"/>
+            <TextBlock Text="{Binding Orders.CartTotalDisplay, StringFormat='Cart total: {0}'}" FontWeight="Bold"/>
             <TextBox Text="{Binding Orders.Notes}" PlaceholderText="Order notes" AcceptsReturn="True" MinHeight="60"/>
             <ComboBox SelectedIndex="{Binding Orders.Type}">
               <ComboBoxItem Content="Dine in"/>
               <ComboBoxItem Content="Takeaway"/>
             </ComboBox>
-            <Button Content="Save draft order" Command="{Binding Orders.SaveCommand}" IsEnabled="{Binding !Orders.IsBusy}" HorizontalAlignment="Left"/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="New draft" Command="{Binding Orders.NewDraftCommand}"/>
+              <Button Content="Edit selected draft" Command="{Binding Orders.EditSelectedCommand}"/>
+              <Button Content="Save draft order" Command="{Binding Orders.SaveCommand}" IsEnabled="{Binding !Orders.IsBusy}"/>
+            </StackPanel>
             <TextBlock Text="{Binding Orders.Error}" Foreground="Red" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding Orders.Success}" Foreground="Green" TextWrapping="Wrap"/>
             <Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="12">
@@ -1052,10 +1066,17 @@
                 <TextBlock Text="Selected Order" FontSize="20" FontWeight="Bold"/>
                 <TextBlock Text="{Binding Orders.SelectedOrder.OrderNumber}"/>
                 <TextBlock Text="{Binding Orders.SelectedOrder.Status}"/>
+                <TextBlock Text="{Binding Orders.SelectedOrder.Type}"/>
+                <TextBlock Text="{Binding Orders.SelectedOrder.Notes}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Orders.SelectedOrder.TotalMinorUnits, StringFormat='Total: {0} piastres'}" FontWeight="Bold"/>
                 <ItemsControl ItemsSource="{Binding Orders.SelectedOrder.Lines}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <TextBlock Text="{Binding MenuItemName}"/>
+                      <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding MenuItemName}" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding Quantity, StringFormat='Quantity: {0}'}"/>
+                        <TextBlock Text="{Binding LineTotalMinorUnits, StringFormat='Line total: {0} piastres'}"/>
+                      </StackPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
