@@ -29,6 +29,7 @@ public sealed class InventoryViewModel : ViewModelBase
     private int _selectionVersion;
     private string? _shortageWarningMessage;
     private string? _pendingShortageAction;
+    private StockPackageDto? _selectedReturnPackage;
 
     public InventoryViewModel(
         IIngredientService ingredientService,
@@ -64,6 +65,7 @@ public sealed class InventoryViewModel : ViewModelBase
         WasteCommand = new AsyncRelayCommand(() => RemoveStockAsync(true));
         ContinueShortageCommand = new AsyncRelayCommand(ContinueShortageAsync);
         ChangeStockSourceCommand = new RelayCommand(ChangeStockSource);
+        PurchaseReturnCommand = new AsyncRelayCommand(PurchaseReturnAsync);
     }
 
     public ObservableCollection<IngredientListDto> Ingredients { get; } = [];
@@ -73,6 +75,14 @@ public sealed class InventoryViewModel : ViewModelBase
     public ObservableCollection<PurchaseStockLineViewModel> PurchaseStockLines { get; } = [];
     public ObservableCollection<AdjustmentStockLineViewModel> AdjustmentInLines { get; } = [];
     public ObservableCollection<AdjustmentStockLineViewModel> AdjustmentOutLines { get; } = [];
+    public ObservableCollection<StockPackageDto> ReturnablePackages { get; } = [];
+    public ObservableCollection<InventoryTransactionDto> Transactions { get; } = [];
+
+    public StockPackageDto? SelectedReturnPackage
+    {
+        get => _selectedReturnPackage;
+        set => SetProperty(ref _selectedReturnPackage, value);
+    }
 
     public IAsyncRelayCommand LoadCommand { get; }
     public IRelayCommand AddOpeningStockLineCommand { get; }
@@ -82,6 +92,7 @@ public sealed class InventoryViewModel : ViewModelBase
     public IRelayCommand AddPurchaseStockLineCommand { get; }
     public IRelayCommand<PurchaseStockLineViewModel> RemovePurchaseStockLineCommand { get; }
     public IAsyncRelayCommand PurchaseCommand { get; }
+    public IAsyncRelayCommand PurchaseReturnCommand { get; }
 
     public IRelayCommand AddAdjustmentInLineCommand { get; }
     public IRelayCommand<AdjustmentStockLineViewModel> RemoveAdjustmentInLineCommand { get; }
@@ -184,6 +195,9 @@ public sealed class InventoryViewModel : ViewModelBase
             PurchaseStockLines.Clear();
             AdjustmentInLines.Clear();
             AdjustmentOutLines.Clear();
+            ReturnablePackages.Clear();
+            Transactions.Clear();
+            SelectedReturnPackage = null;
             ConsumeSelectedUnit = null;
             ConsumeQuantity = 0;
             WasteSelectedUnit = null;
@@ -288,7 +302,37 @@ public sealed class InventoryViewModel : ViewModelBase
                 IngredientUnits.Add(unit);
 
                 if (unit.IsPackaging)
+                {
                     PackagingUnits.Add(unit);
+
+                    foreach (var package in unit.Packages)
+                    {
+                        if (package.Id != result.Data.CurrentStockPackageId &&
+                            package.RemainingQuantity > 0 &&
+                            package.Status is Restaurant.DAL.Entities.PackageStatus.Opened
+                                or Restaurant.DAL.Entities.PackageStatus.Unopened)
+                        {
+                            ReturnablePackages.Add(package);
+                        }
+                    }
+                }
+            }
+
+            SelectedReturnPackage = ReturnablePackages.FirstOrDefault();
+
+            var history = await _inventoryService.GetTransactionsAsync(ingredient.Id);
+            if (version != _selectionVersion)
+                return;
+
+            Transactions.Clear();
+            if (history.IsSuccess)
+            {
+                foreach (var transaction in history.Data ?? [])
+                    Transactions.Add(transaction);
+            }
+            else
+            {
+                ErrorMessage = history.Message;
             }
 
             Console.WriteLine(
@@ -752,6 +796,61 @@ public sealed class InventoryViewModel : ViewModelBase
         {
             ErrorMessage = ex.Message;
             Console.WriteLine($"[Inventory] Purchase exception: {ex}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task PurchaseReturnAsync()
+    {
+        ClearMessages();
+
+        if (SelectedIngredient is null || SelectedIngredientDetails is null)
+        {
+            ErrorMessage = "Select an ingredient and wait for its details to load.";
+            return;
+        }
+
+        if (!SelectedIngredient.IsActive)
+        {
+            ErrorMessage = "Cannot return stock for an inactive ingredient.";
+            return;
+        }
+
+        if (SelectedReturnPackage is null)
+        {
+            ErrorMessage = "Select a non-current package with positive remaining stock.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var result = await _inventoryService.PurchaseReturnAsync(
+                new PurchaseReturnDto
+                {
+                    IngredientId = SelectedIngredient.Id,
+                    StockPackageId = SelectedReturnPackage.Id,
+                    Notes = Notes
+                });
+
+            if (!result.IsSuccess)
+            {
+                ErrorMessage = result.Message;
+                return;
+            }
+
+            var message = result.Message;
+            Notes = string.Empty;
+            SelectedReturnPackage = null;
+            await LoadAsync();
+            SuccessMessage = message;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
         }
         finally
         {
