@@ -88,7 +88,7 @@
                                                FontWeight="Bold"/>
                                     <TextBlock Text="{Binding BaseUnitName}"
                                                FontSize="12"/>
-                                    <TextBlock Text="{Binding StockQuantity}"
+                                    <TextBlock Text="{Binding StockQuantityDisplay}"
                                                FontSize="12"/>
                                 </StackPanel>
                             </DataTemplate>
@@ -460,11 +460,11 @@
                         <TextBlock Text="{Binding Inventory.SelectedIngredientDetails.BaseUnitName,
                                    StringFormat='Base Unit: {0}'}"/>
 
-                        <TextBlock Text="{Binding Inventory.SelectedIngredientDetails.StockQuantity,
-                                   StringFormat='Stock (raw scaled value): {0}'}"/>
+                        <TextBlock Text="{Binding Inventory.SelectedIngredientDetails.StockQuantityDisplay,
+                                   StringFormat='Stock: {0}'}"/>
 
-                        <TextBlock Text="{Binding Inventory.SelectedIngredientDetails.InventoryValue,
-                                   StringFormat='Inventory Value (raw scaled value): {0}'}"/>
+                        <TextBlock Text="{Binding Inventory.SelectedIngredientDetails.InventoryValueDisplay,
+                                   StringFormat='Inventory Value: {0} EGP'}"/>
 
                         <TextBlock Text="{Binding Inventory.SelectedIngredientDetails.HasOpeningStock,
                                    StringFormat='Opening Stock Recorded: {0}'}"/>
