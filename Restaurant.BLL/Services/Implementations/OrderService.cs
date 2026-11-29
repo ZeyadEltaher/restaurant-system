@@ -17,7 +17,36 @@ public sealed class OrderService : IOrderService
     {
         var orders = await _db.Orders.AsNoTracking().Include(x => x.Lines)
             .OrderByDescending(x => x.CreatedAtUtc).ToListAsync();
-        return Result<IReadOnlyList<OrderDto>>.Success(orders.Select(Map).ToList());
+        var result = orders.Select(Map).ToList();
+        var lineToOrder = orders.SelectMany(order => order.Lines.Select(line => new { LineId = line.Id, OrderId = order.Id }))
+            .ToDictionary(x => x.LineId, x => x.OrderId);
+        var lineIds = lineToOrder.Keys.ToArray();
+        if (lineIds.Length > 0)
+        {
+            var transactions = await _db.InventoryTransactions.AsNoTracking()
+                .Where(x => x.OrderLineId.HasValue && lineIds.Contains(x.OrderLineId.Value))
+                .Include(x => x.Ingredient)
+                .Include(x => x.PackageMovements)
+                .OrderBy(x => x.CreatedAtUtc)
+                .ToListAsync();
+            foreach (var transaction in transactions)
+            {
+                var order = result.First(x => x.Id == lineToOrder[transaction.OrderLineId!.Value]);
+                var trace = order.InventoryTransactions.ToList();
+                trace.Add(new OrderInventoryTransactionDto
+                {
+                    TransactionId = transaction.Id,
+                    OrderLineId = transaction.OrderLineId!.Value,
+                    IngredientId = transaction.IngredientId,
+                    IngredientName = transaction.Ingredient.Name,
+                    QuantityDelta = transaction.QuantityDelta,
+                    InventoryValueDelta = transaction.InventoryValueDelta,
+                    StockPackageIds = transaction.PackageMovements.Select(x => x.StockPackageId).ToList()
+                });
+                order.InventoryTransactions = trace;
+            }
+        }
+        return Result<IReadOnlyList<OrderDto>>.Success(result);
     }
 
     public async Task<Result<OrderDto>> SaveDraftAsync(SaveOrderDto dto)
