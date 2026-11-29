@@ -123,4 +123,53 @@ public class MenuServiceTests
         Assert.Equal(250_000, details.Data.Ingredients.Single().QuantityScaled);
         Assert.Equal(unit.Name, details.Data.Ingredients.Single().UnitName);
     }
+
+    [Fact]
+    public async Task GetMenu_ShouldCalculateCurrentStockRecipeCostAndCostPerServing()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options;
+        await using var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var unit = await db.Units.SingleAsync(x => x.Id == 2);
+        var ingredient = new Ingredient
+        {
+            Name = "Coffee Beans",
+            BaseUnit = unit,
+            CreatedAtUtc = DateTime.UtcNow,
+            StockBalance = new StockBalance
+            {
+                Quantity = 1_000_000,
+                InventoryValue = 2_000,
+                UpdatedAtUtc = DateTime.UtcNow
+            }
+        };
+        db.Ingredients.Add(ingredient);
+        await db.SaveChangesAsync();
+        var ingredientUnit = new IngredientUnit
+        {
+            Ingredient = ingredient, Unit = unit,
+            ConversionFactor = InventoryPrecision.QuantityScale
+        };
+        db.IngredientUnits.Add(ingredientUnit);
+        await db.SaveChangesAsync();
+        var service = new MenuService(db);
+        var menu = await service.SaveMenuItemAsync(new SaveMenuItemDto { Name = "Double Espresso", PriceMinorUnits = 900 });
+        Assert.True(menu.IsSuccess);
+        Assert.True((await service.SaveRecipeAsync(new SaveRecipeDto
+        {
+            MenuItemId = menu.Data!.Id,
+            YieldServings = 2,
+            Ingredients = [new RecipeIngredientInputDto {
+                IngredientId = ingredient.Id,
+                IngredientUnitId = ingredientUnit.Id,
+                QuantityScaled = 500_000
+            }]
+        })).IsSuccess);
+
+        var listed = (await service.GetMenuAsync()).Data!.Single();
+        Assert.Equal(1_000m, listed.RecipeCostMinorUnits);
+        Assert.Equal(500m, listed.CostPerServingMinorUnits);
+    }
 }
