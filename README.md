@@ -56,7 +56,7 @@ dotnet build Restaurant.slnx --configuration Release
 dotnet test Restaurant.slnx --configuration Release
 ```
 
-GitHub Actions runs restore, Release build, and the test suite on pushes and pull requests. The separate packaging workflow creates self-contained Windows x64 and Linux x64 desktop artifacts.
+GitHub Actions runs restore, Release build, and the test suite on pushes and pull requests. The separate packaging workflow creates self-contained Windows x64 and Linux x64 desktop artifacts. Download them from the successful **Desktop Packages** run under GitHub Actions → Artifacts. On Linux, run the `Restaurant.Desktop` executable from the extracted folder; on Windows, run `Restaurant.Desktop.exe`.
 
 ## MVP boundaries
 
