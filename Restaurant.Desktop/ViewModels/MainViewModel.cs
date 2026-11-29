@@ -8,10 +8,17 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private readonly IServiceScope _ingredientsScope;
     private readonly IServiceScope _unitsScope;
     private readonly IServiceScope _inventoryScope;
+    private string? _startupError;
 
     public IngredientsViewModel Ingredients { get; }
     public UnitsViewModel Units { get; }
     public InventoryViewModel Inventory { get; }
+
+    public string? StartupError
+    {
+        get => _startupError;
+        set => SetProperty(ref _startupError, value);
+    }
 
     public MainViewModel(IServiceScopeFactory scopeFactory)
     {
