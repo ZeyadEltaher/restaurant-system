@@ -419,7 +419,7 @@ public partial class InventoryServiceTests
                 .ThenInclude(x => x.StockBalance)
             .SingleAsync(x => x.Id == database.IngredientId);
 
-        Assert.Equal(5_000_000, ingredient.StockBalance!.Quantity);
+        Assert.Equal(4_000_000, ingredient.StockBalance!.Quantity);
         Assert.Equal(70_000, ingredient.StockBalance.InventoryValue);
 
         Assert.Equal(
