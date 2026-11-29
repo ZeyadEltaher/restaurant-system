@@ -681,7 +681,7 @@ public class InventoryViewModelTests
                             IngredientUnitId = 10,
                             UnitName = "Bag",
                             UnitSymbol = "bag",
-                            RemainingQuantity = 100_000_000,
+                            RemainingQuantity = 1_000_000_000,
                             RemainingValue = 10_000,
                             Status = Restaurant.DAL.Entities.PackageStatus.Opened
                         }
