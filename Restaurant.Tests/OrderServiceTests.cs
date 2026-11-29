@@ -1,7 +1,9 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Restaurant.BLL.Common;
 using Restaurant.BLL.DTOs;
 using Restaurant.BLL.Services.Implementations;
+using Restaurant.BLL.Services.Interfaces;
 using Restaurant.DAL.Context;
 using Restaurant.DAL.Entities;
 
@@ -67,6 +69,79 @@ public sealed class OrderServiceTests
     }
 
     [Fact]
+    public async Task Confirm_ShouldScaleRecipeByOrderedQuantity_AndConsumeOnlyRequiredIngredients()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options;
+        await using var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+
+        var unit = new Unit { Name = "Gram", Symbol = "g", Dimension = UnitDimension.Mass, IsSystem = true };
+        db.Units.Add(unit);
+        var ingredient = new Ingredient { Name = "Beef", BaseUnit = unit, IsActive = true, CreatedAtUtc = DateTime.UtcNow };
+        db.Ingredients.Add(ingredient);
+        await db.SaveChangesAsync();
+        var ingredientUnit = new IngredientUnit { IngredientId = ingredient.Id, UnitId = unit.Id, ConversionFactor = 1_000_000, IsPackaging = false };
+        db.IngredientUnits.Add(ingredientUnit);
+        var item = new MenuItem { Name = "Burger", PriceMinorUnits = 12500, IsActive = true, CreatedAtUtc = DateTime.UtcNow };
+        db.MenuItems.Add(item);
+        await db.SaveChangesAsync();
+        db.Recipes.Add(new Recipe
+        {
+            MenuItemId = item.Id,
+            YieldServings = 2,
+            UpdatedAtUtc = DateTime.UtcNow,
+            Ingredients = [new RecipeIngredient
+            {
+                IngredientId = ingredient.Id, IngredientUnitId = ingredientUnit.Id,
+                QuantityBaseUnits = 5_000_000, UnitQuantityScaled = 5_000_000,
+                ConversionFactorSnapshot = 1_000_000, IsOptional = false
+            }]
+        });
+        await db.SaveChangesAsync();
+
+        var inventory = new RecordingInventoryService();
+        var service = new OrderService(db, inventory);
+        var saved = await service.SaveDraftAsync(new SaveOrderDto
+        {
+            Lines = [new SaveOrderLineDto { MenuItemId = item.Id, Quantity = 3 }]
+        });
+        Assert.True(saved.IsSuccess);
+
+        var confirmed = await service.TransitionAsync(saved.Data!.Id, "Confirmed");
+
+        Assert.True(confirmed.IsSuccess);
+        var consumption = Assert.Single(inventory.Consumptions);
+        Assert.Equal(ingredient.Id, consumption.IngredientId);
+        Assert.Equal(ingredientUnit.Id, consumption.IngredientUnitId);
+        Assert.Equal(7.5m, consumption.BaseQuantity);
+        Assert.Equal(saved.Data.Lines.Single().Id, consumption.OrderLineId);
+        Assert.Contains("Order ", consumption.Notes);
+        Assert.True((await service.GetOrdersAsync()).Data!.Single().InventoryTransactions.Count == 0);
+    }
+
+    [Fact]
+    public async Task Confirm_ShouldRejectMenuItemsWithoutRecipes()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options;
+        await using var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var item = new MenuItem { Name = "Tea", PriceMinorUnits = 2500, IsActive = true, CreatedAtUtc = DateTime.UtcNow };
+        db.MenuItems.Add(item);
+        await db.SaveChangesAsync();
+        var service = new OrderService(db, new RecordingInventoryService());
+        var saved = await service.SaveDraftAsync(new SaveOrderDto { Lines = [new SaveOrderLineDto { MenuItemId = item.Id, Quantity = 1 }] });
+
+        var result = await service.TransitionAsync(saved.Data!.Id, "Confirmed");
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("no recipe", result.Message);
+    }
+
+    [Fact]
     public async Task Transition_ShouldEnforceLifecycle()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
@@ -77,7 +152,9 @@ public sealed class OrderServiceTests
         var item = new MenuItem { Name = "Tea", PriceMinorUnits = 2500, IsActive = true, CreatedAtUtc = DateTime.UtcNow };
         db.MenuItems.Add(item);
         await db.SaveChangesAsync();
-        var service = new OrderService(db);
+        db.Recipes.Add(new Recipe { MenuItemId = item.Id, YieldServings = 1, UpdatedAtUtc = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        var service = new OrderService(db, new RecordingInventoryService());
         var saved = await service.SaveDraftAsync(new SaveOrderDto {
             Lines = [new SaveOrderLineDto { MenuItemId = item.Id, Quantity = 1 }]
         });
@@ -89,5 +166,19 @@ public sealed class OrderServiceTests
         Assert.True((await service.TransitionAsync(id, "Ready")).IsSuccess);
         Assert.True((await service.TransitionAsync(id, "Completed")).IsSuccess);
         Assert.False((await service.TransitionAsync(id, "Cancelled")).IsSuccess);
+    }
+
+    private sealed class RecordingInventoryService : IInventoryService
+    {
+        public List<ConsumeIngredientDto> Consumptions { get; } = [];
+        public Task<Result> OpenStockAsync(OpenStockDto dto) => Task.FromResult(Result.Success());
+        public Task<Result> PurchaseAsync(PurchaseStockDto dto) => Task.FromResult(Result.Success());
+        public Task<Result> AdjustmentInAsync(AdjustStockDto dto) => Task.FromResult(Result.Success());
+        public Task<Result> AdjustmentOutAsync(AdjustStockDto dto) => Task.FromResult(Result.Success());
+        public Task<Result> ConsumeAsync(ConsumeIngredientDto dto) { Consumptions.Add(dto); return Task.FromResult(Result.Success()); }
+        public Task<Result> WasteAsync(WasteIngredientDto dto) => Task.FromResult(Result.Success());
+        public Task<Result> PurchaseReturnAsync(PurchaseReturnDto dto) => Task.FromResult(Result.Success());
+        public Task<Result<List<InventoryTransactionDto>>> GetTransactionsAsync(int ingredientId)
+            => Task.FromResult(Result<List<InventoryTransactionDto>>.Success([]));
     }
 }
