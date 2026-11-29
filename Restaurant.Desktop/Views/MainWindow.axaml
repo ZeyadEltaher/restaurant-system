@@ -912,6 +912,29 @@
 </StackPanel>
         </ScrollViewer>
     </TabItem>
+    <TabItem Header="Menu">
+        <Grid ColumnDefinitions="*,*" Margin="20" ColumnSpacing="16">
+          <StackPanel Grid.Column="0" Spacing="10">
+            <TextBlock Text="Menu Items" FontSize="24" FontWeight="Bold"/>
+            <Button Content="Refresh" Command="{Binding Menu.LoadCommand}"/>
+            <ListBox ItemsSource="{Binding Menu.Items}" SelectedItem="{Binding Menu.Selected}">
+              <ListBox.ItemTemplate>
+                <DataTemplate><StackPanel Margin="6" Spacing="2"><TextBlock Text="{Binding Name}" FontWeight="Bold"/><TextBlock Text="{Binding PriceMinorUnits, StringFormat='Price: {0} piastres'}"/></StackPanel></DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="10">
+            <TextBlock Text="Menu Item Editor" FontSize="24" FontWeight="Bold"/>
+            <Button Content="New Item" Command="{Binding Menu.NewCommand}"/>
+            <TextBox Text="{Binding Menu.Name}" PlaceholderText="Name"/>
+            <TextBox Text="{Binding Menu.Description}" PlaceholderText="Description"/>
+            <TextBox Text="{Binding Menu.Price}" PlaceholderText="Price in EGP"/>
+            <Button Content="Save Menu Item" Command="{Binding Menu.SaveCommand}" IsEnabled="{Binding !Menu.IsBusy}"/>
+            <TextBlock Text="{Binding Menu.Error}" Foreground="Red" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Menu.Success}" Foreground="Green" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Grid>
+    </TabItem>
 </TabControl>
 </Grid>
 </Window>
