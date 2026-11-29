@@ -1,57 +1,65 @@
 # Restaurant Management — MVP
 
-A Windows/Linux desktop application for managing ingredient units and inventory operations. The first release focuses on reliable stock recording, package-level traceability, and inventory valuation.
+A cross-platform desktop application for ingredient setup and package-based inventory management, built with .NET 10, EF Core, SQLite, and Avalonia UI.
 
-## Requirements
+## Quick start
 
-- .NET SDK 10.0
-- A desktop environment supported by Avalonia UI
-
-## Run locally
+Requirements: .NET 10 SDK and a desktop environment supported by Avalonia.
 
 ```bash
 dotnet restore Restaurant.slnx
-dotnet build Restaurant.slnx
+dotnet build Restaurant.slnx --configuration Release
 dotnet run --project Restaurant.Desktop/Restaurant.Desktop.csproj
 ```
 
-The application creates its SQLite database under the current user's local application data directory:
+The app creates its SQLite database in the current user's local application data directory:
 
-- Linux: `~/.local/share/Restaurant/restaurant.db` (location may vary by .NET platform defaults)
+- Linux: `~/.local/share/Restaurant/restaurant.db`
 - Windows: `%LOCALAPPDATA%\Restaurant\restaurant.db`
 
-Database migrations are applied automatically when the desktop application starts. The initial migration also inserts the built-in units (mass, volume, and count).
+EF Core migrations run automatically on startup. Built-in units are inserted by the initial migration. Keep a copy of the database file before upgrading or moving a customer installation.
 
-## MVP features
+## Included MVP workflows
 
 ### Ingredients and units
-- Create and edit ingredients, select their base unit, enable/disable them, and configure ingredient-specific units.
-- Define packaging units and conversion factors.
-- Create custom units.
-- Select the current physical stock package for an ingredient.
+- Create, edit, activate, and deactivate ingredients.
+- Select a base measurement unit.
+- Configure ingredient-specific measurement and packaging units.
+- Create reusable units and define conversion factors.
+- Choose the Current Stock Source manually for each ingredient.
 
 ### Inventory
 - Record opening stock once per ingredient.
-- Record purchases as one or more package groups.
-- Record consumption and waste.
-- Record stock adjustments in and out.
-- Return a remaining physical package to the supplier.
-- Track package quantities, remaining values, and transaction movements.
-- Keep inventory quantities and monetary values in fixed-point storage (six decimal places for quantities; piastres for EGP values).
-- Preserve transaction history and package-level valuation.
+- Record purchases in package groups, with package count, quantity per package, and total purchase value.
+- Record consumption and waste using measurement units.
+- Record Adjustment In with a manually entered inventory value.
+- Record Adjustment Out using the same stock source and valuation rules as consumption.
+- Return eligible supplier packages.
+- Review the latest inventory transaction history, including package movements.
 
-## Tests and CI
+## Current Stock Source and valuation rules
 
-Run the full test suite:
+- Each ingredient has one manually selected physical package as its Current Stock Source.
+- Changing the source does not change any package quantity or value. The application warns when other opened packages exist, including packages under other packaging units.
+- The application never silently switches to another package.
+- Consumption, Waste, and Adjustment Out show a shortage warning before saving. The operator can change the source or continue anyway.
+- If an operation exceeds the positive quantity in the selected package, the deficit stays on that same package. Repeated operations continue its negative balance (for example, `5 - 7 = -2`, then `-2 - 3 = -5`).
+- Only the positive quantity available in the package carries its remaining cost. The excess quantity is valued at zero, and package remaining value never becomes negative.
+- A package with a positive balance is Opened; a zero balance is Empty; a negative balance remains Opened. Returned packages cannot be selected as a source.
+- Adjustment In adds quantity and the operator-entered value to the Current Stock Source. It can recover a negative balance and can make the remaining quantity exceed the original package quantity.
+- Purchase Return is allowed only for a non-current package with positive remaining quantity. Current, empty, negative, and already-returned packages are rejected.
+
+## Build and test
 
 ```bash
-dotnet test Restaurant.slnx
+dotnet build Restaurant.slnx --configuration Release
+dotnet test Restaurant.slnx --configuration Release
 ```
 
-GitHub Actions runs restore, Release build, and tests for pushes and pull requests.
+GitHub Actions runs restore, Release build, and the test suite on pushes and pull requests. The separate packaging workflow creates self-contained Windows x64 and Linux x64 desktop artifacts.
 
-## Current MVP boundaries
+## MVP boundaries
 
-This release is an inventory foundation, not a complete restaurant ERP. Sales/orders, recipes and recipe costing, supplier/customer management, user accounts/permissions, multi-branch support, reporting/export, backup/restore UI, and production deployment packaging are outside the current MVP.
+This MVP focuses on ingredient and inventory operations. Sales/orders, recipes and recipe costing, supplier/customer master data, user accounts and permissions, multi-branch support, reporting/export, and a backup/restore management screen are not included.
 
-Before a customer rollout, validate the app on the target machine, take a database backup, and perform a full acceptance run using representative ingredient and package data.
+Before a customer rollout, run the full acceptance checklist with representative data on the target operating system and verify the customer's backup procedure.
