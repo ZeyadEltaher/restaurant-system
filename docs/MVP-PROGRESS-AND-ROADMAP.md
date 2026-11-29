@@ -15,7 +15,7 @@ Implemented code does not automatically mean verified: build, tests and end-to-e
 - Ingredients: list, create, edit name, activate/deactivate, details, attach ingredient units, CSS selection.
 - Reusable Units: create/list.
 - Inventory: opening stock, purchases, consumption, waste, adjustment in/out, purchase return, transaction history, shortage warning/confirmation.\n- Menu: menu item create/edit, active availability and EGP selling price.\n- Recipes: recipe create/edit, yield, ingredients and measurement units, conversion snapshots, optional lines, preparation notes/instructions, scaling preview and current-stock cost estimate.
-- Orders and Overview ViewModels contained sample/demo data and were not instantiated by MainViewModel nor bound as functional tabs; they were removed.
+- Orders is now a functional Phase 4 module with persisted orders, recipe-driven stock consumption and a searchable desktop workflow. Overview remains out of scope.
 - Typed custom unit input recently committed, pending build/test verification.
 
 ## 2. Architecture
@@ -23,14 +23,14 @@ Implemented code does not automatically mean verified: build, tests and end-to-e
 - UI: Avalonia desktop; ViewModels using CommunityToolkit.Mvvm.
 - BLL: services/interfaces, DTOs, Result success/failure.
 - DAL: EF Core/SQLite, entity configurations, repositories, UnitOfWork, migrations.
-- MainViewModel orchestrates Ingredients, Units and Inventory scopes and selection/refresh synchronization.
+- MainViewModel orchestrates Ingredients, Units, Inventory, Menu and Orders scopes; ingredient selection and inventory refresh synchronization remain connected.
 - Database path is provided by desktop database-path infrastructure.
 - Solution: Restaurant.slnx; test project: Restaurant.Tests.
 
 Service responsibilities:
 - IngredientService: ingredient lifecycle, attaching units, CSS.
 - UnitService: reusable unit validation and creation.
-- InventoryService: inventory operations and valuation rules.\n- MenuService: menu item lifecycle, recipe validation/persistence, conversion snapshots and current-stock recipe cost estimates.
+- InventoryService: inventory operations and valuation rules.\n- MenuService: menu item lifecycle/images, recipe validation/persistence, conversion snapshots and current-stock recipe cost estimates.\n- OrderService: order drafts, pricing snapshots, lifecycle, scaled recipe consumption and order-linked inventory traceability.
 
 ## 3. Domain model
 
