@@ -15,6 +15,9 @@ public sealed class RecipeIngredientDetailDto
     public string UnitName { get; set; } = string.Empty;
     public long QuantityScaled { get; set; }
     public long QuantityBaseUnits { get; set; }
+    public long ConversionFactorSnapshot { get; set; }
+    public long QuantityScaled { get; set; }
+    public int IngredientUnitId { get; set; }
     public bool IsOptional { get; set; }
     public string? PreparationNote { get; set; }
 }
