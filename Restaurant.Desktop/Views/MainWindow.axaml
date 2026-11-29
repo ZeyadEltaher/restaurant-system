@@ -267,16 +267,8 @@
                                        FontWeight="Bold"
                                        FontSize="16"/>
 
-                            <ComboBox ItemsSource="{Binding Units.Units}"
-                                      SelectedValue="{Binding Ingredients.AddUnitId}"
-                                      SelectedValueBinding="{Binding Id}"
-                                      PlaceholderText="Select unit">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Name}"/>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
+                            <TextBox Text="{Binding Ingredients.AddUnitName}"
+                                     PlaceholderText="Custom unit name (e.g. carton, scoop)"/>
 
                             <TextBox Text="{Binding Ingredients.ConversionFactor}"
                                      PlaceholderText="Factor to base unit (measurement units)"/>
