@@ -913,27 +913,79 @@
         </ScrollViewer>
     </TabItem>
     <TabItem Header="Menu">
-        <Grid ColumnDefinitions="*,*" Margin="20" ColumnSpacing="16">
-          <StackPanel Grid.Column="0" Spacing="10">
-            <TextBlock Text="Menu Items" FontSize="24" FontWeight="Bold"/>
-            <Button Content="Refresh" Command="{Binding Menu.LoadCommand}"/>
+      <Grid ColumnDefinitions="320,*" Margin="20" ColumnSpacing="16">
+        <Border Grid.Column="0" BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="10">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Spacing="8">
+              <TextBlock Text="Menu Items" FontSize="22" FontWeight="Bold"/>
+              <Button Content="Refresh menu and ingredients" Command="{Binding Menu.LoadCommand}"/>
+            </StackPanel>
             <ListBox ItemsSource="{Binding Menu.Items}" SelectedItem="{Binding Menu.Selected}">
               <ListBox.ItemTemplate>
-                <DataTemplate><StackPanel Margin="6" Spacing="2"><TextBlock Text="{Binding Name}" FontWeight="Bold"/><TextBlock Text="{Binding PriceMinorUnits, StringFormat='Price: {0} piastres'}"/></StackPanel></DataTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="6" Spacing="3">
+                    <TextBlock Text="{Binding Name}" FontWeight="Bold"/>
+                    <TextBlock Text="{Binding PriceMinorUnits, StringFormat='Price: {0} piastres'}"/>
+                    <TextBlock Text="{Binding IsActive, StringFormat='Active: {0}'}" FontSize="12"/>
+                    <TextBlock Text="{Binding CostPerServingMinorUnits, StringFormat='Recipe cost / serving: {0} piastres'}" FontSize="12"/>
+                  </StackPanel>
+                </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-          </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="10">
-            <TextBlock Text="Menu Item Editor" FontSize="24" FontWeight="Bold"/>
-            <Button Content="New Item" Command="{Binding Menu.NewCommand}"/>
-            <TextBox Text="{Binding Menu.Name}" PlaceholderText="Name"/>
-            <TextBox Text="{Binding Menu.Description}" PlaceholderText="Description"/>
-            <TextBox Text="{Binding Menu.Price}" PlaceholderText="Price in EGP"/>
-            <Button Content="Save Menu Item" Command="{Binding Menu.SaveCommand}" IsEnabled="{Binding !Menu.IsBusy}"/>
+          </DockPanel>
+        </Border>
+        <ScrollViewer Grid.Column="1">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Menu Item" FontSize="24" FontWeight="Bold"/>
+            <Button Content="New menu item" Command="{Binding Menu.NewCommand}" HorizontalAlignment="Left"/>
+            <TextBox Text="{Binding Menu.Name}" PlaceholderText="Menu item name"/>
+            <TextBox Text="{Binding Menu.Description}" PlaceholderText="Description" AcceptsReturn="True" MinHeight="64"/>
+            <TextBox Text="{Binding Menu.Price}" PlaceholderText="Selling price (EGP, 2 decimals)"/>
+            <CheckBox Content="Available for sale" IsChecked="{Binding Menu.IsActive}"/>
+            <Button Content="Save menu item" Command="{Binding Menu.SaveCommand}" IsEnabled="{Binding !Menu.IsBusy}" HorizontalAlignment="Left"/>
             <TextBlock Text="{Binding Menu.Error}" Foreground="Red" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding Menu.Success}" Foreground="Green" TextWrapping="Wrap"/>
+            <Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="12">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Recipe" FontSize="22" FontWeight="Bold"/>
+                <TextBlock Text="Define the batch yield, ingredients, measurement units and preparation instructions." TextWrapping="Wrap" Foreground="Gray"/>
+                <TextBox Text="{Binding Menu.RecipeYield}" PlaceholderText="Batch yield (whole servings)"/>
+                <TextBox Text="{Binding Menu.Instructions}" PlaceholderText="Preparation instructions" AcceptsReturn="True" MinHeight="72"/>
+                <Button Content="Add ingredient line" Command="{Binding Menu.AddRecipeLineCommand}" HorizontalAlignment="Left"/>
+                <ItemsControl ItemsSource="{Binding Menu.RecipeLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border BorderBrush="#DDDDDD" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,4">
+                        <StackPanel Spacing="7">
+                          <ComboBox ItemsSource="{Binding $parent[ItemsControl].DataContext.Menu.AvailableIngredients}" SelectedItem="{Binding SelectedIngredient}" PlaceholderText="Choose ingredient">
+                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+                          </ComboBox>
+                          <ComboBox ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}" PlaceholderText="Measurement unit">
+                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding UnitName}"/></DataTemplate></ComboBox.ItemTemplate>
+                          </ComboBox>
+                          <TextBox Text="{Binding Quantity}" PlaceholderText="Quantity (up to 6 decimals)"/>
+                          <CheckBox Content="Optional ingredient" IsChecked="{Binding IsOptional}"/>
+                          <TextBox Text="{Binding PreparationNote}" PlaceholderText="Preparation note (optional)"/>
+                          <Button Content="Remove line" Command="{Binding $parent[ItemsControl].DataContext.Menu.RemoveRecipeLineCommand}" CommandParameter="{Binding}" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Save recipe" Command="{Binding Menu.SaveRecipeCommand}" IsEnabled="{Binding !Menu.IsBusy}" HorizontalAlignment="Left"/>
+                <TextBlock Text="Recipe cost (current stock estimate):" FontWeight="Bold"/>
+                <TextBlock Text="{Binding Menu.RecipeCostDisplay}"/>
+                <TextBlock Text="Estimated cost per serving:" FontWeight="Bold"/>
+                <TextBlock Text="{Binding Menu.CostPerServingDisplay}"/>
+                <TextBlock Text="Scaling preview" FontWeight="Bold"/>
+                <TextBox Text="{Binding Menu.ScaleServings}" PlaceholderText="Target servings"/>
+                <TextBlock Text="{Binding Menu.ScalePreview}" TextWrapping="Wrap"/>
+                <TextBlock Text="Scaling is a planning preview only; it does not change or save the recipe." Foreground="Gray" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
-        </Grid>
+        </ScrollViewer>
+      </Grid>
     </TabItem>
 </TabControl>
 </Grid>
