@@ -682,7 +682,40 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Adjustment In -->
+                                <!-- Purchase Return -->
+                <Border BorderBrush="LightGray"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="12">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Purchase Return"
+                                   FontSize="18"
+                                   FontWeight="Bold"/>
+                        <TextBlock Text="Only non-current packages with positive remaining stock can be returned."
+                                   Foreground="Gray"
+                                   TextWrapping="Wrap"/>
+                        <ComboBox ItemsSource="{Binding Inventory.ReturnablePackages}"
+                                  SelectedItem="{Binding Inventory.SelectedReturnPackage}"
+                                  PlaceholderText="Select package to return">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding Id, StringFormat='Package #{0}'}"
+                                                   FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding UnitName}"/>
+                                        <TextBlock Text="{Binding RemainingQuantityDisplay, StringFormat='Remaining: {0}'}"/>
+                                        <TextBlock Text="{Binding RemainingValueDisplay, StringFormat='Value: {0} EGP'}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Content="Return Selected Package"
+                                Command="{Binding Inventory.PurchaseReturnCommand}"
+                                IsEnabled="{Binding !Inventory.IsBusy}"/>
+                    </StackPanel>
+                </Border>
+
+<!-- Adjustment In -->
                 <Border BorderBrush="LightGray"
                         BorderThickness="1"
                         CornerRadius="6"
@@ -703,7 +736,7 @@
                                             Padding="8"
                                             Margin="0,4">
                                         <StackPanel Spacing="6">
-                                            <ComboBox ItemsSource="{Binding Inventory.IngredientUnits}"
+                                            <ComboBox ItemsSource="{Binding Inventory.MeasurementUnits}"
                                                       SelectedItem="{Binding SelectedUnit}">
                                                 <ComboBox.ItemTemplate>
                                                     <DataTemplate>
@@ -754,7 +787,7 @@
                                             Padding="8"
                                             Margin="0,4">
                                         <StackPanel Spacing="6">
-                                            <ComboBox ItemsSource="{Binding Inventory.IngredientUnits}"
+                                            <ComboBox ItemsSource="{Binding Inventory.MeasurementUnits}"
                                                       SelectedItem="{Binding SelectedUnit}">
                                                 <ComboBox.ItemTemplate>
                                                     <DataTemplate>
@@ -791,7 +824,7 @@
                                    FontSize="18"
                                    FontWeight="Bold"/>
 
-                        <ComboBox ItemsSource="{Binding Inventory.IngredientUnits}"
+                        <ComboBox ItemsSource="{Binding Inventory.MeasurementUnits}"
                                   SelectedItem="{Binding Inventory.ConsumeSelectedUnit}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
@@ -819,7 +852,7 @@
                                    FontSize="18"
                                    FontWeight="Bold"/>
 
-                        <ComboBox ItemsSource="{Binding Inventory.IngredientUnits}"
+                        <ComboBox ItemsSource="{Binding Inventory.MeasurementUnits}"
                                   SelectedItem="{Binding Inventory.WasteSelectedUnit}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
@@ -837,7 +870,45 @@
                     </StackPanel>
                 </Border>
 
-            </StackPanel>
+                            <!-- Transaction History -->
+                <Border BorderBrush="LightGray"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="12">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Recent Inventory History"
+                                   FontSize="18"
+                                   FontWeight="Bold"/>
+                        <ItemsControl ItemsSource="{Binding Inventory.Transactions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="#DDDDDD"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="8">
+                                        <Grid ColumnDefinitions="*,Auto,Auto"
+                                              RowDefinitions="Auto,Auto">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Type}"
+                                                       FontWeight="Bold"/>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding QuantityDisplay}"
+                                                       Margin="8,0"/>
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding ValueDisplay}"/>
+                                            <TextBlock Grid.Row="1"
+                                                       Grid.ColumnSpan="3"
+                                                       Text="{Binding Notes}"
+                                                       Foreground="Gray"
+                                                       TextWrapping="Wrap"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+</StackPanel>
         </ScrollViewer>
     </TabItem>
 </TabControl>
