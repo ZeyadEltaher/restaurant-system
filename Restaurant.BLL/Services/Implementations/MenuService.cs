@@ -1,0 +1,84 @@
+using Microsoft.EntityFrameworkCore;
+using Restaurant.BLL.Common;
+using Restaurant.BLL.DTOs;
+using Restaurant.BLL.Services.Interfaces;
+using Restaurant.DAL.Context;
+using Restaurant.DAL.Entities;
+
+namespace Restaurant.BLL.Services.Implementations;
+
+public sealed class MenuService : IMenuService
+{
+    private readonly ApplicationDbContext _db;
+    public MenuService(ApplicationDbContext db) => _db = db;
+
+    public async Task<Result<IReadOnlyList<MenuItemDto>>> GetMenuAsync()
+    {
+        var items = await _db.MenuItems.AsNoTracking()
+            .Include(x => x.Recipe).ThenInclude(x => x!.Ingredients)
+            .OrderBy(x => x.Name).ToListAsync();
+        var result = items.Select(x => new MenuItemDto {
+            Id=x.Id, Name=x.Name, Description=x.Description, PriceMinorUnits=x.PriceMinorUnits,
+            IsActive=x.IsActive, RecipeId=x.Recipe?.Id, RecipeYieldServings=x.Recipe?.YieldServings ?? 0
+        }).ToList();
+        return Result<IReadOnlyList<MenuItemDto>>.Success(result);
+    }
+
+    public async Task<Result<MenuItemDto>> SaveMenuItemAsync(SaveMenuItemDto dto)
+    {
+        var name=dto.Name.Trim();
+        if (name.Length==0 || name.Length>150) return Result<MenuItemDto>.Failure("Menu item name is required (max 150 characters).");
+        if (dto.PriceMinorUnits<0) return Result<MenuItemDto>.Failure("Menu price cannot be negative.");
+        if (dto.Description?.Length>1000) return Result<MenuItemDto>.Failure("Description cannot exceed 1000 characters.");
+        if (await _db.MenuItems.AnyAsync(x=>x.Name==name && x.Id!=dto.Id))
+            return Result<MenuItemDto>.Failure("A menu item with this name already exists.");
+        MenuItem item;
+        if(dto.Id is null) { item=new MenuItem { CreatedAtUtc=DateTime.UtcNow }; _db.MenuItems.Add(item); }
+        else { item=await _db.MenuItems.FindAsync(dto.Id.Value) ?? throw new InvalidOperationException("Menu item not found."); }
+        item.Name=name; item.Description=dto.Description?.Trim(); item.PriceMinorUnits=dto.PriceMinorUnits; item.IsActive=dto.IsActive;
+        await _db.SaveChangesAsync();
+        return Result<MenuItemDto>.Success(new MenuItemDto { Id=item.Id,Name=item.Name,Description=item.Description,PriceMinorUnits=item.PriceMinorUnits,IsActive=item.IsActive });
+    }
+
+    public async Task<Result> SaveRecipeAsync(SaveRecipeDto dto)
+    {
+        if(dto.YieldServings<=0) return Result.Failure("Recipe yield must be at least one serving.");
+        if(dto.Instructions?.Length>4000) return Result.Failure("Recipe instructions cannot exceed 4000 characters.");
+        if(dto.Ingredients.Count==0) return Result.Failure("A recipe must contain at least one ingredient.");
+        if(dto.Ingredients.Any(x=>x.QuantityScaled<=0)) return Result.Failure("Recipe quantities must be positive.");
+        if(dto.Ingredients.Select(x=>x.IngredientId).Distinct().Count()!=dto.Ingredients.Count)
+            return Result.Failure("Each ingredient can appear only once in a recipe. Combine its quantities.");
+        var item=await _db.MenuItems.Include(x=>x.Recipe).ThenInclude(x=>x!.Ingredients).FirstOrDefaultAsync(x=>x.Id==dto.MenuItemId);
+        if(item is null) return Result.Failure("Menu item not found.");
+        if(!item.IsActive) return Result.Failure("Activate the menu item before editing its recipe.");
+        var ids=dto.Ingredients.Select(x=>x.IngredientId).ToArray();
+        var units=dto.Ingredients.Select(x=>x.IngredientUnitId).ToArray();
+        var valid=await _db.IngredientUnits.AsNoTracking().Include(x=>x.Ingredient)
+            .Where(x=>ids.Contains(x.IngredientId)&&units.Contains(x.Id)&&x.Ingredient.IsActive)
+            .Select(x=>new {x.Id,x.IngredientId,x.ConversionFactor,x.UnitId,x.Ingredient.Name})
+            .ToListAsync();
+        if(valid.Count!=dto.Ingredients.Count || dto.Ingredients.Any(input=>!valid.Any(u=>u.Id==input.IngredientUnitId&&u.IngredientId==input.IngredientId)))
+            return Result.Failure("Every recipe line must use an active ingredient and one of its configured units.");
+        foreach(var input in dto.Ingredients)
+            if(input.PreparationNote?.Length>500) return Result.Failure("Preparation notes cannot exceed 500 characters.");
+        var lines=dto.Ingredients.Select(input=>{
+            var unit=valid.Single(x=>x.Id==input.IngredientUnitId);
+            var baseQuantity=UnitConversion.ToBaseUnits(input.QuantityScaled,unit.ConversionFactor);
+            if(baseQuantity<=0) throw new InvalidOperationException("The converted quantity is below supported precision.");
+            return new RecipeIngredient { IngredientId=input.IngredientId,QuantityBaseUnits=baseQuantity,IsOptional=input.IsOptional,PreparationNote=input.PreparationNote?.Trim() };
+        }).ToList();
+        if(item.Recipe is null) item.Recipe=new Recipe { YieldServings=dto.YieldServings,Instructions=dto.Instructions?.Trim(),UpdatedAtUtc=DateTime.UtcNow,Ingredients=lines };
+        else { item.Recipe.YieldServings=dto.YieldServings; item.Recipe.Instructions=dto.Instructions?.Trim(); item.Recipe.UpdatedAtUtc=DateTime.UtcNow; _db.RecipeIngredients.RemoveRange(item.Recipe.Ingredients); item.Recipe.Ingredients=lines; }
+        await _db.SaveChangesAsync();
+        return Result.Success("Recipe saved.");
+    }
+
+    public async Task<Result<RecipeDetailsDto>> GetRecipeAsync(int menuItemId)
+    {
+        var recipe=await _db.Recipes.AsNoTracking().Include(x=>x.MenuItem).Include(x=>x.Ingredients).ThenInclude(x=>x.Ingredient)
+            .FirstOrDefaultAsync(x=>x.MenuItemId==menuItemId);
+        if(recipe is null) return Result<RecipeDetailsDto>.Failure("Recipe not found.");
+        var lines=recipe.Ingredients.Select(x=>new RecipeIngredientDetailDto {IngredientId=x.IngredientId,IngredientName=x.Ingredient.Name,QuantityBaseUnits=x.QuantityBaseUnits,IsOptional=x.IsOptional,PreparationNote=x.PreparationNote}).ToList();
+        return Result<RecipeDetailsDto>.Success(new RecipeDetailsDto {MenuItemId=menuItemId,YieldServings=recipe.YieldServings,Instructions=recipe.Instructions,Ingredients=lines});
+    }
+}
