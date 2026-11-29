@@ -48,6 +48,8 @@ public partial class App : Application
                     var database = _appScope.ServiceProvider
                         .GetRequiredService<ApplicationDbContext>();
 
+                    var databasePath = RestaurantDatabasePath.GetPath();
+                    RestaurantDatabaseBackup.CreateStartupBackup(databasePath);
                     await database.Database.MigrateAsync();
 
                     await mainViewModel.Ingredients.LoadAsync();
