@@ -1144,6 +1144,7 @@
                   <Button Content="Complete" Command="{Binding Orders.CompleteCommand}" Margin="2"/>
                   <Button Content="Cancel" Command="{Binding Orders.CancelCommand}" Margin="2"/>
                 </WrapPanel>
+                </StackPanel>
               </StackPanel>
             </Border>
           </StackPanel>
