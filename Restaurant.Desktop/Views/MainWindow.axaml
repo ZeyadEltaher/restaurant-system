@@ -872,7 +872,9 @@
                         <TextBlock Text="Recent Inventory History"
                                    FontSize="18"
                                    FontWeight="Bold"/>
-                        <ItemsControl ItemsSource="{Binding Inventory.Transactions}">
+                        <TextBox Text="{Binding Inventory.TransactionSearchText}"
+                                 PlaceholderText="Search type, unit, notes, package, quantity or value"/>
+                        <ItemsControl ItemsSource="{Binding Inventory.FilteredTransactions}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border BorderBrush="#DDDDDD"
