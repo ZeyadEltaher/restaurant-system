@@ -26,7 +26,7 @@
                 </StackPanel>
             </Grid>
         </Border>
-    <Border Grid.Row="1" Background="#173F43" CornerRadius="10" Padding="14" IsVisible="{Binding HasStartupError}">
+    <Border Grid.Row="1" Background="{DynamicResource DangerBrush}" CornerRadius="10" Padding="14" IsVisible="{Binding HasStartupError}">
         <TextBlock Text="{Binding StartupError}" Foreground="White" TextWrapping="Wrap"/>
     </Border>
     <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}" Background="Transparent">
