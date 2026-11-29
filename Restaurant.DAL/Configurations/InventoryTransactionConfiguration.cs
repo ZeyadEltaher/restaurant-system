@@ -32,6 +32,7 @@ public class InventoryTransactionConfiguration
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Type).IsRequired();
+        builder.HasIndex(x => new { x.OrderLineId, x.IngredientId }).IsUnique();
         builder.Property(x => x.QuantityDelta).IsRequired();
         builder.Property(x => x.InventoryValueDelta).IsRequired();
         builder.Property(x => x.CreatedAtUtc).IsRequired();
