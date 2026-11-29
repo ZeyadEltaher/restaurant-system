@@ -45,7 +45,7 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         var transaction = await database.Context.InventoryTransactions
-            .SingleAsync();
+            .SingleAsync(x => x.Type == InventoryTransactionType.Consumption);
 
         Assert.Equal(-1, transaction.QuantityDelta);
         Assert.Null(transaction.UnitQuantityDelta);
@@ -86,7 +86,9 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         Assert.Empty(
-            await database.Context.InventoryTransactions.ToListAsync());
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type != InventoryTransactionType.BalanceReset)
+                .ToListAsync());
     }
 
     [Fact]
@@ -425,7 +427,7 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         var transaction = await database.Context.InventoryTransactions
-            .SingleAsync();
+            .SingleAsync(x => x.Type == InventoryTransactionType.Purchase);
 
         Assert.Equal(InventoryTransactionType.Purchase, transaction.Type);
         Assert.Equal(3_000_000, transaction.QuantityDelta);
@@ -1267,7 +1269,7 @@ private sealed class TestDatabase : IAsyncDisposable
             {
                 IngredientId = ingredient.Id,
                 IngredientUnitId = selectedIngredientUnit.Id,
-                Type = InventoryTransactionType.Purchase,
+                Type = InventoryTransactionType.BalanceReset,
                 QuantityDelta = unitStockQuantity,
                 InventoryValueDelta = inventoryValue,
                 CreatedAtUtc = now
