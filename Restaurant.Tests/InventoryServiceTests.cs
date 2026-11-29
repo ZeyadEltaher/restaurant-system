@@ -381,6 +381,7 @@ public partial class InventoryServiceTests
                 .StockBalance!.Quantity);
 
         var transactions = await database.Context.InventoryTransactions
+            .Where(x => x.Type == InventoryTransactionType.Purchase)
             .OrderBy(x => x.Id)
             .ToListAsync();
 
