@@ -329,6 +329,61 @@ public partial class InventoryServiceTests
     }
 
     [Fact]
+    public async Task OpenStockAsync_ShouldMarkOpeningAsRecordedWhenAllLinesAreEmpty()
+    {
+        await using var database = await TestDatabase.CreateAsync(
+            stockQuantity: 0,
+            unitStockQuantity: 0,
+            inventoryValue: 0);
+
+        var dto = new OpenStockDto
+        {
+            IngredientId = database.IngredientId,
+            Notes = "Initial stock, currently empty",
+            Lines =
+            {
+                new OpeningStockLineDto
+                {
+                    IngredientUnitId = database.IngredientUnitId,
+                    OriginalQuantity = 2m,
+                    RemainingQuantity = 0m,
+                    TotalValue = 25m
+                }
+            }
+        };
+
+        var firstResult = await database.Service.OpenStockAsync(dto);
+        Assert.True(firstResult.IsSuccess);
+
+        var balance = await database.Context.StockBalances
+            .SingleAsync(x => x.IngredientId == database.IngredientId);
+        Assert.Equal(0, balance.Quantity);
+        Assert.Equal(0, balance.InventoryValue);
+
+        var unitBalance = await database.Context.IngredientStockBalances
+            .SingleAsync(x => x.IngredientUnitId == database.IngredientUnitId);
+        Assert.Equal(0, unitBalance.Quantity);
+        Assert.Equal(0, unitBalance.InventoryValue);
+
+        Assert.Empty(await database.Context.StockPackages.ToListAsync());
+
+        var openingTransaction = Assert.Single(
+            await database.Context.InventoryTransactions
+                .Where(x => x.Type == InventoryTransactionType.OpeningStock)
+                .ToListAsync());
+        Assert.Equal(0, openingTransaction.QuantityDelta);
+        Assert.Equal(0, openingTransaction.InventoryValueDelta);
+        Assert.Equal("Initial stock, currently empty", openingTransaction.Notes);
+
+        var secondResult = await database.Service.OpenStockAsync(dto);
+        Assert.False(secondResult.IsSuccess);
+        Assert.Contains("already been recorded", secondResult.Message);
+        Assert.Single(await database.Context.InventoryTransactions
+            .Where(x => x.Type == InventoryTransactionType.OpeningStock)
+            .ToListAsync());
+    }
+
+    [Fact]
     public async Task PurchaseAsync_ShouldIncreaseBothBalancesAndInventoryValue()
     {
         await using var database = await TestDatabase.CreateAsync(
