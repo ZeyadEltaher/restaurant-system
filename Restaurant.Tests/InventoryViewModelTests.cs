@@ -748,5 +748,8 @@ public class InventoryViewModelTests
 
         public Task<Result> PurchaseReturnAsync(PurchaseReturnDto dto) =>
             Task.FromResult(Result.Success());
+
+        public Task<Result<List<InventoryTransactionDto>>> GetTransactionsAsync(int ingredientId) =>
+            Task.FromResult(Result<List<InventoryTransactionDto>>.Success([]));
     }
 }
