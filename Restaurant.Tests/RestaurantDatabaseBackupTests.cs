@@ -32,6 +32,15 @@ public class RestaurantDatabaseBackupTests
             using var verify = backup.CreateCommand();
             verify.CommandText = "SELECT Value FROM Sample;";
             Assert.Equal(42L, (long)verify.ExecuteScalar()!);
+
+            var restoredPath = Path.Combine(directory, "restored.db");
+            File.Copy(backupPath, restoredPath);
+
+            using var restored = new SqliteConnection($"Data Source={restoredPath}");
+            restored.Open();
+            using var restoreCheck = restored.CreateCommand();
+            restoreCheck.CommandText = "SELECT Value FROM Sample;";
+            Assert.Equal(42L, (long)restoreCheck.ExecuteScalar()!);
         }
         finally
         {
