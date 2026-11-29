@@ -545,11 +545,17 @@
                                             <TextBox Text="{Binding Quantity}"
                                                      PlaceholderText="Package count"/>
 
+                                            <TextBlock Text="Original quantity (in selected packaging units)"
+                                                       FontSize="11"
+                                                       Foreground="Gray"/>
                                             <TextBox Text="{Binding OriginalQuantity}"
-                                                     PlaceholderText="Original quantity per package"/>
+                                                     PlaceholderText="Example: 1"/>
 
+                                            <TextBlock Text="Remaining quantity (in selected packaging units)"
+                                                       FontSize="11"
+                                                       Foreground="Gray"/>
                                             <TextBox Text="{Binding RemainingQuantity}"
-                                                     PlaceholderText="Remaining quantity per package"/>
+                                                     PlaceholderText="Example: 0.5"/>
 
                                             <TextBox Text="{Binding TotalValue}"
                                                      PlaceholderText="Total value"/>
@@ -623,18 +629,10 @@
                                                          PlaceholderText="Example: 3"/>
                                             </StackPanel>
 
-                                            <StackPanel Spacing="4">
-                                                <TextBlock Text="Quantity Inside Each Package"
-                                                           FontWeight="SemiBold"/>
-
-                                                <TextBox Text="{Binding PackageQuantity}"
-                                                         PlaceholderText="Example: 4"/>
-
-                                                <TextBlock Text="The quantity entered here applies to every package in this group."
-                                                           FontSize="11"
-                                                           Foreground="Gray"
-                                                           TextWrapping="Wrap"/>
-                                            </StackPanel>
+                                            <TextBlock Text="Package quantity is determined automatically by the selected packaging unit."
+                                                       FontSize="11"
+                                                       Foreground="Gray"
+                                                       TextWrapping="Wrap"/>
 
                                             <Border Background="#F2F2F2"
                                                     CornerRadius="4"
@@ -647,7 +645,7 @@
                                                                       StringFormat='Total quantity: {0}'}"
                                                                FontSize="15"
                                                                FontWeight="Bold"/>
-                                                    <TextBlock Text="Calculated automatically: Number of Packages × Quantity per Package."
+                                                    <TextBlock Text="Calculated automatically from package count × packaging unit conversion."
                                                                FontSize="11"
                                                                Foreground="Gray"
                                                                TextWrapping="Wrap"/>
