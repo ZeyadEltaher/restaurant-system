@@ -1089,6 +1089,11 @@ public partial class InventoryServiceTests
             .Select(x => x.CurrentStockPackageId)
             .SingleAsync();
 
+        var ingredient = await database.Context.Ingredients
+            .SingleAsync(x => x.Id == database.IngredientId);
+        ingredient.CurrentStockPackageId = null;
+        await database.Context.SaveChangesAsync();
+
         var result = await database.Service.PurchaseReturnAsync(new PurchaseReturnDto
         {
             IngredientId = database.IngredientId,
