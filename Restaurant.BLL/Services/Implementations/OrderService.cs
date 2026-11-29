@@ -34,6 +34,9 @@ public sealed class OrderService : IOrderService
             order = await _db.Orders.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == dto.Id.Value);
             if (order is null) return Result<OrderDto>.Failure("Order not found.");
             if (order.Status != OrderStatus.Draft) return Result<OrderDto>.Failure("Only draft orders can be edited.");
+            var oldLineIds = order.Lines.Select(x => x.Id).ToArray();
+            if (oldLineIds.Length > 0 && await _db.InventoryTransactions.AnyAsync(x => x.OrderLineId.HasValue && oldLineIds.Contains(x.OrderLineId.Value)))
+                return Result<OrderDto>.Failure("This draft has partially consumed inventory and cannot be edited. Resolve the inventory issue and retry confirmation.");
         }
 
         var ids = dto.Lines.Select(x => x.MenuItemId).ToArray();
@@ -88,6 +91,9 @@ public sealed class OrderService : IOrderService
             _ => false
         };
         if (!allowed) return Result.Failure($"Cannot move an order from {order.Status} to {target}.");
+
+        if (target == OrderStatus.Cancelled && await _db.InventoryTransactions.AnyAsync(x => x.OrderLineId.HasValue && order.Lines.Select(l => l.Id).Contains(x.OrderLineId.Value)))
+            return Result.Failure("This order has already consumed some inventory and cannot be cancelled. Complete its confirmation workflow.");
 
         if (target == OrderStatus.Confirmed && order.InventoryConsumedAtUtc is null)
         {
