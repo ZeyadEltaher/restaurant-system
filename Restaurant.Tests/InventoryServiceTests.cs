@@ -1051,6 +1051,70 @@ public partial class InventoryServiceTests
 
 
     [Fact]
+    public async Task SetCurrentStockPackageAsync_ShouldChangeSourceWithoutMovingStock()
+    {
+        await using var database = await TestDatabase.CreateAsync(
+            stockQuantity: 2_000_000,
+            unitStockQuantity: 2_000_000,
+            inventoryValue: 20_000);
+
+        var first = await database.AddPackageAsync(
+            originalQuantity: 1_000_000,
+            remainingQuantity: 1_000_000,
+            originalValue: 10_000,
+            remainingValue: 10_000,
+            status: PackageStatus.Opened,
+            createdAtUtc: DateTime.UtcNow.AddMinutes(-2));
+
+        var second = await database.AddPackageAsync(
+            originalQuantity: 1_000_000,
+            remainingQuantity: 1_000_000,
+            originalValue: 10_000,
+            remainingValue: 10_000,
+            status: PackageStatus.Opened,
+            createdAtUtc: DateTime.UtcNow.AddMinutes(-1));
+
+        var quantityBefore = await database.Context.StockBalances
+            .Where(x => x.IngredientId == database.IngredientId)
+            .Select(x => x.Quantity)
+            .SingleAsync();
+        var valueBefore = await database.Context.StockBalances
+            .Where(x => x.IngredientId == database.IngredientId)
+            .Select(x => x.InventoryValue)
+            .SingleAsync();
+        var transactionCountBefore =
+            await database.Context.InventoryTransactions.CountAsync();
+
+        var result = await database.IngredientService.SetCurrentStockPackageAsync(
+            new SetCurrentStockPackageDto
+            {
+                IngredientId = database.IngredientId,
+                StockPackageId = first.Id
+            });
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(first.Id, result.Data!.CurrentStockPackageId);
+        var otherOpened = Assert.Single(result.Data.OtherOpenedPackages);
+        Assert.Equal(second.Id, otherOpened.Id);
+        Assert.Equal(database.IngredientUnitId, otherOpened.IngredientUnitId);
+
+        var ingredient = await database.Context.Ingredients
+            .SingleAsync(x => x.Id == database.IngredientId);
+        Assert.Equal(first.Id, ingredient.CurrentStockPackageId);
+
+        Assert.Equal(quantityBefore, await database.Context.StockBalances
+            .Where(x => x.IngredientId == database.IngredientId)
+            .Select(x => x.Quantity)
+            .SingleAsync());
+        Assert.Equal(valueBefore, await database.Context.StockBalances
+            .Where(x => x.IngredientId == database.IngredientId)
+            .Select(x => x.InventoryValue)
+            .SingleAsync());
+        Assert.Equal(transactionCountBefore,
+            await database.Context.InventoryTransactions.CountAsync());
+    }
+
+    [Fact]
     public async Task PurchaseReturnAsync_ShouldRejectCurrentStockSource()
     {
         await using var database = await TestDatabase.CreateAsync(
@@ -1216,6 +1280,7 @@ private sealed class TestDatabase : IAsyncDisposable
 
         public ApplicationDbContext Context { get; }
         public InventoryService Service { get; }
+        public IngredientService IngredientService { get; }
 
         public int IngredientId { get; private set; }
         public int IngredientUnitId { get; private set; }
@@ -1229,7 +1294,9 @@ private sealed class TestDatabase : IAsyncDisposable
         {
             _connection = connection;
             Context = context;
-            Service = new InventoryService(new UnitOfWork(context));
+            var unitOfWork = new UnitOfWork(context);
+            Service = new InventoryService(unitOfWork);
+            IngredientService = new IngredientService(unitOfWork);
         }
 
         public static async Task<TestDatabase> CreateAsync(
