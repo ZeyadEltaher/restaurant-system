@@ -51,11 +51,11 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style Selector="TextBlock.h1">
-            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontSize" Value="24"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style Selector="TextBlock.section">
-            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontSize" Value="16"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
         <Style Selector="TextBlock.secondary">
@@ -129,6 +129,10 @@
             <Setter Property="RenderTransform" Value="scale(0.97)"/>
             <Setter Property="Background" Value="{DynamicResource TintBrush}"/>
         </Style>
+        <Style Selector="Button:focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
         <Style Selector="Button:disabled">
             <Setter Property="Opacity" Value="0.42"/>
             <Setter Property="Cursor" Value="Arrow"/>
@@ -176,6 +180,7 @@
         </Style>
         <Style Selector="TextBox:focus">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
             <Setter Property="Background" Value="{DynamicResource GlassSolidBrush}"/>
         </Style>
         <Style Selector="ComboBox">
@@ -191,6 +196,7 @@
         </Style>
         <Style Selector="ComboBox:focus">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderThickness" Value="2"/>
         </Style>
         <Style Selector="CheckBox">
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
@@ -234,6 +240,12 @@
         </Style>
         <Style Selector="TabControl TabItem">
             <Setter Property="MinHeight" Value="42"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.16"/>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.16"/>
+                </Transitions>
+            </Setter>
             <Setter Property="Padding" Value="18,0"/>
             <Setter Property="Margin" Value="3,3,3,8"/>
             <Setter Property="CornerRadius" Value="10"/>
