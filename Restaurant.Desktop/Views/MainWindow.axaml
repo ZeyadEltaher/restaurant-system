@@ -886,7 +886,7 @@
                                             BorderThickness="0,0,0,1"
                                             Padding="8">
                                         <Grid ColumnDefinitions="*,Auto,Auto"
-                                              RowDefinitions="Auto,Auto">
+                                              RowDefinitions="Auto,Auto,Auto">
                                             <TextBlock Grid.Column="0"
                                                        Text="{Binding Type}"
                                                        FontWeight="Bold"/>
@@ -896,6 +896,10 @@
                                             <TextBlock Grid.Column="2"
                                                        Text="{Binding ValueDisplay}"/>
                                             <TextBlock Grid.Row="1"
+                                                       Grid.ColumnSpan="3"
+                                                       Text="{Binding PackageDisplay}"
+                                                       Foreground="Gray"/>
+                                            <TextBlock Grid.Row="2"
                                                        Grid.ColumnSpan="3"
                                                        Text="{Binding Notes}"
                                                        Foreground="Gray"
