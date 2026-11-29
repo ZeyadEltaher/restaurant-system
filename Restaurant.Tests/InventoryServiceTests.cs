@@ -1078,7 +1078,7 @@ public partial class InventoryServiceTests
             history.Data!.Where(x => x.Type == InventoryTransactionType.Consumption));
         Assert.Equal(-0.25m, transaction.BaseQuantityDelta);
         Assert.Equal(-5m, transaction.InventoryValueDelta);
-        Assert.Equal("g", transaction.BaseUnitSymbol);
+        Assert.Equal("kg", transaction.BaseUnitSymbol);
         Assert.Equal(packageId!.Value, Assert.Single(transaction.StockPackageIds));
     }
 
