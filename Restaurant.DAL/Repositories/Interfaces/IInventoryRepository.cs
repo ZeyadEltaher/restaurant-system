@@ -7,5 +7,6 @@ public interface IInventoryRepository
     Task<Ingredient?> GetForInventoryUpdateAsync(int ingredientId);
 
     Task<bool> HasOpeningStockAsync(int ingredientId);
+    Task<List<InventoryTransaction>> GetTransactionsAsync(int ingredientId, int take = 200);
     void AddTransaction(InventoryTransaction transaction);
 }
