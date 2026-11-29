@@ -1277,36 +1277,42 @@ private sealed class TestDatabase : IAsyncDisposable
 
             await context.SaveChangesAsync();
 
-            var seedTransaction = new InventoryTransaction
+            long seedPackageId = 0;
+
+            if (unitStockQuantity != 0)
             {
-                IngredientId = ingredient.Id,
-                IngredientUnitId = selectedIngredientUnit.Id,
-                Type = InventoryTransactionType.BalanceReset,
-                QuantityDelta = unitStockQuantity,
-                InventoryValueDelta = inventoryValue,
-                CreatedAtUtc = now
-            };
+                var seedTransaction = new InventoryTransaction
+                {
+                    IngredientId = ingredient.Id,
+                    IngredientUnitId = selectedIngredientUnit.Id,
+                    Type = InventoryTransactionType.BalanceReset,
+                    QuantityDelta = unitStockQuantity,
+                    InventoryValueDelta = inventoryValue,
+                    CreatedAtUtc = now
+                };
 
-            var seedPackage = new StockPackage
-            {
-                IngredientUnit = selectedIngredientUnit,
-                CreatedFromTransaction = seedTransaction,
-                OriginalQuantity = Math.Max(1L, unitStockQuantity),
-                RemainingQuantity = unitStockQuantity,
-                OriginalValue = inventoryValue,
-                RemainingValue = inventoryValue,
-                Status = unitStockQuantity > 0
-                    ? PackageStatus.Opened
-                    : PackageStatus.Empty,
-                CreatedAtUtc = now
-            };
+                var seedPackage = new StockPackage
+                {
+                    IngredientUnit = selectedIngredientUnit,
+                    CreatedFromTransaction = seedTransaction,
+                    OriginalQuantity = Math.Max(1L, unitStockQuantity),
+                    RemainingQuantity = unitStockQuantity,
+                    OriginalValue = inventoryValue,
+                    RemainingValue = inventoryValue,
+                    Status = unitStockQuantity == 0
+                        ? PackageStatus.Empty
+                        : PackageStatus.Opened,
+                    CreatedAtUtc = now
+                };
 
-            context.InventoryTransactions.Add(seedTransaction);
-            context.StockPackages.Add(seedPackage);
-            await context.SaveChangesAsync();
+                context.InventoryTransactions.Add(seedTransaction);
+                context.StockPackages.Add(seedPackage);
+                await context.SaveChangesAsync();
 
-            ingredient.CurrentStockPackageId = seedPackage.Id;
-            await context.SaveChangesAsync();
+                ingredient.CurrentStockPackageId = seedPackage.Id;
+                seedPackageId = seedPackage.Id;
+                await context.SaveChangesAsync();
+            }
 
             return new TestDatabase(connection, context)
             {
@@ -1315,7 +1321,7 @@ private sealed class TestDatabase : IAsyncDisposable
                 BaseIngredientUnitId = baseIngredientUnit.Id,
                 SecondaryPackagingIngredientUnitId =
                     secondaryPackagingIngredientUnit.Id,
-                _seedPackageId = seedPackage.Id
+                _seedPackageId = seedPackageId
             };
         }
 
