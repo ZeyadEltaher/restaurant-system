@@ -23,7 +23,7 @@ public sealed class MenuService : IMenuService
             recipesByMenuItem.TryGetValue(x.Id, out var recipe);
             var cost = CalculateRecipeCost(recipe);
             return new MenuItemDto {
-                Id=x.Id, Name=x.Name, Description=x.Description, PriceMinorUnits=x.PriceMinorUnits,
+                Id=x.Id, Name=x.Name, Description=x.Description, ImagePath=x.ImagePath, PriceMinorUnits=x.PriceMinorUnits,
                 IsActive=x.IsActive, RecipeId=recipe?.Id, RecipeYieldServings=recipe?.YieldServings ?? 0,
                 RecipeCostMinorUnits=cost, CostPerServingMinorUnits=recipe is null || recipe.YieldServings<=0 ? 0 : cost/recipe.YieldServings
             };
@@ -52,14 +52,15 @@ public sealed class MenuService : IMenuService
         if (name.Length==0 || name.Length>150) return Result<MenuItemDto>.Failure("Menu item name is required (max 150 characters).");
         if (dto.PriceMinorUnits<0) return Result<MenuItemDto>.Failure("Menu price cannot be negative.");
         if (dto.Description?.Length>1000) return Result<MenuItemDto>.Failure("Description cannot exceed 1000 characters.");
+        if (dto.ImagePath?.Length>500) return Result<MenuItemDto>.Failure("Image path cannot exceed 500 characters.");
         if (await _db.MenuItems.AnyAsync(x=>x.Name.ToLower()==name.ToLower() && x.Id!=dto.Id))
             return Result<MenuItemDto>.Failure("A menu item with this name already exists.");
         MenuItem item;
         if(dto.Id is null) { item=new MenuItem { CreatedAtUtc=DateTime.UtcNow }; _db.MenuItems.Add(item); }
         else { item=await _db.MenuItems.FindAsync(dto.Id.Value); if (item is null) return Result<MenuItemDto>.Failure("Menu item not found."); }
-        item.Name=name; item.Description=dto.Description?.Trim(); item.PriceMinorUnits=dto.PriceMinorUnits; item.IsActive=dto.IsActive;
+        item.Name=name; item.Description=dto.Description?.Trim(); item.ImagePath=dto.ImagePath; item.PriceMinorUnits=dto.PriceMinorUnits; item.IsActive=dto.IsActive;
         await _db.SaveChangesAsync();
-        return Result<MenuItemDto>.Success(new MenuItemDto { Id=item.Id,Name=item.Name,Description=item.Description,PriceMinorUnits=item.PriceMinorUnits,IsActive=item.IsActive });
+        return Result<MenuItemDto>.Success(new MenuItemDto { Id=item.Id,Name=item.Name,Description=item.Description,ImagePath=item.ImagePath,PriceMinorUnits=item.PriceMinorUnits,IsActive=item.IsActive });
     }
 
     public async Task<Result> SaveRecipeAsync(SaveRecipeDto dto)
