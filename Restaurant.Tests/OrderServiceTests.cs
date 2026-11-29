@@ -78,8 +78,7 @@ public sealed class OrderServiceTests
         await using var db = new ApplicationDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var unit = new Unit { Name = "Gram", Symbol = "g", Dimension = UnitDimension.Mass, IsSystem = true };
-        db.Units.Add(unit);
+        var unit = await db.Units.SingleAsync(x => x.Id == 2);
         var ingredient = new Ingredient { Name = "Beef", BaseUnit = unit, IsActive = true, CreatedAtUtc = DateTime.UtcNow };
         db.Ingredients.Add(ingredient);
         await db.SaveChangesAsync();
@@ -131,8 +130,7 @@ public sealed class OrderServiceTests
         await using var db = new ApplicationDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var unit = new Unit { Name = "Gram", Symbol = "g", Dimension = UnitDimension.Mass, IsSystem = true };
-        db.Units.Add(unit);
+        var unit = await db.Units.SingleAsync(x => x.Id == 2);
         var ingredient = new Ingredient { Name = "Rice", BaseUnit = unit, CreatedAtUtc = DateTime.UtcNow };
         db.Ingredients.Add(ingredient);
         var item = new MenuItem { Name = "Rice bowl", PriceMinorUnits = 5000, CreatedAtUtc = DateTime.UtcNow };
