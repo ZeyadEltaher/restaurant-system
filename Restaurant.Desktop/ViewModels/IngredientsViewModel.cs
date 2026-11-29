@@ -28,6 +28,8 @@ public sealed class IngredientsViewModel : ViewModelBase
     private int? _detailsIngredientId;
     private bool _isRefreshingIngredients;
 
+    public event EventHandler? CurrentStockSourceChanged;
+
     private IngredientUnitDto? _selectedSourceUnit;
     private StockPackageDto? _selectedSourcePackage;
     private bool _isSourceChangePending;
@@ -579,6 +581,7 @@ public sealed class IngredientsViewModel : ViewModelBase
             OtherOpenedPackages.Clear();
 
             await LoadSelectedIngredientDetailsAsync(SelectedIngredient);
+            CurrentStockSourceChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)
         {
