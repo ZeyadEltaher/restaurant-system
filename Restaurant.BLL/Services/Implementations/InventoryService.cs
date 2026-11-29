@@ -778,6 +778,7 @@ public class InventoryService : IInventoryService
             Id = transaction.Id,
             Type = transaction.Type,
             UnitName = transaction.IngredientUnit?.Unit.Name ?? "Base unit",
+            BaseUnitSymbol = transaction.Ingredient.BaseUnit.Symbol,
             UnitQuantityDelta = transaction.UnitQuantityDelta is null
                 ? null
                 : transaction.UnitQuantityDelta.Value / (decimal)InventoryPrecision.QuantityScale,
