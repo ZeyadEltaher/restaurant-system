@@ -48,7 +48,8 @@ public partial class InventoryServiceTests
             .SingleAsync(x => x.Type == InventoryTransactionType.Consumption);
 
         Assert.Equal(-1, transaction.QuantityDelta);
-        Assert.Null(transaction.UnitQuantityDelta);
+        Assert.Equal(-1, transaction.UnitQuantityDelta);
+        Assert.Equal(InventoryPrecision.QuantityScale, transaction.ConversionFactorSnapshot);
         Assert.Equal(0, transaction.InventoryValueDelta);
     }
 
