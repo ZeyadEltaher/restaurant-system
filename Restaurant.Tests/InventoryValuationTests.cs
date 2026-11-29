@@ -65,7 +65,7 @@ public partial class InventoryServiceTests
             var result = await database.Service.ConsumeAsync(new ConsumeIngredientDto
             {
                 IngredientId = database.IngredientId,
-                IngredientUnitId = database.IngredientUnitId,
+                IngredientUnitId = database.BaseIngredientUnitId,
                 BaseQuantity = 1m
             });
 
@@ -167,7 +167,7 @@ public partial class InventoryServiceTests
         var result = await database.Service.WasteAsync(new WasteIngredientDto
         {
             IngredientId = database.IngredientId,
-            IngredientUnitId = database.IngredientUnitId,
+            IngredientUnitId = database.BaseIngredientUnitId,
             BaseQuantity = 2m,
             Notes = "Kitchen waste"
         });
