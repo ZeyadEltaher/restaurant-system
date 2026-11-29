@@ -59,6 +59,21 @@ dotnet test Restaurant.slnx --configuration Release
 
 GitHub Actions runs restore, Release build, and the test suite on pushes and pull requests. The separate packaging workflow creates self-contained Windows x64 and Linux x64 desktop artifacts. Download them from the successful **Desktop Packages** run under GitHub Actions → Artifacts. On Linux, run the `Restaurant.Desktop` executable from the extracted folder; on Windows, run `Restaurant.Desktop.exe`.
 
+## Customer acceptance checklist
+
+- [ ] Launch on a clean machine and verify the SQLite database and migrations initialize automatically.
+- [ ] Create an ingredient, configure its base measurement unit, and add measurement and packaging units.
+- [ ] Record opening stock, then manually choose a Current Stock Source.
+- [ ] Record a purchase with multiple packages and verify the package values add up to the purchase value.
+- [ ] Consume and waste part of a package; verify the same package and its remaining value update.
+- [ ] Attempt consumption, waste, and Adjustment Out beyond the positive package balance; verify the warning offers Change source and Continue anyway.
+- [ ] Continue despite a shortage and verify the same package becomes negative and the excess quantity receives zero cost.
+- [ ] Apply Adjustment In with a manual value to recover a negative package balance.
+- [ ] Change the Current Stock Source while other packages are opened and verify the warning lists them without changing stock.
+- [ ] Return a non-current package with positive remaining stock; verify current, empty, negative, and returned packages are rejected.
+- [ ] Review transaction history and verify package movement IDs and signed quantities/values.
+- [ ] Close the application, back up the SQLite database file, and verify the backup can be restored.
+
 ## MVP boundaries
 
 This MVP focuses on ingredient and inventory operations. Sales/orders, recipes and recipe costing, supplier/customer master data, user accounts and permissions, multi-branch support, reporting/export, and a backup/restore management screen are not included.
