@@ -19,7 +19,8 @@ public sealed class MenuViewModel : ViewModelBase
     private MenuItemDto? _selected;
     private bool _active=true,_busy;
     private decimal _cost;
-    private int _savedYield;\n    private int _recipeLoadVersion;
+    private int _savedYield;
+    private int _recipeLoadVersion;
     public ObservableCollection<MenuItemDto> Items { get; }=[];
     public ObservableCollection<IngredientListDto> AvailableIngredients { get; }=[];
     public ObservableCollection<RecipeIngredientRowViewModel> RecipeLines { get; }=[];
