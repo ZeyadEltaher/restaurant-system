@@ -105,7 +105,7 @@ public sealed class OrderService : IOrderService
         return Result<OrderDto>.Success(Map(order));
     }
 
-    public async Task<Result> TransitionAsync(long orderId, string targetStatus)
+    public async Task<Result> TransitionAsync(long orderId, string targetStatus, bool allowShortage = false)
     {
         if (!Enum.TryParse<OrderStatus>(targetStatus, true, out var target))
             return Result.Failure("Unknown order status.");
@@ -126,6 +126,7 @@ public sealed class OrderService : IOrderService
 
         if (target == OrderStatus.Confirmed && order.InventoryConsumedAtUtc is null)
         {
+            var pendingConsumptions = new List<(RestaurantOrderLine OrderLine, RecipeIngredient Ingredient, long Quantity)>();
             foreach (var line in order.Lines)
             {
                 var recipe = await _db.Recipes.AsNoTracking()
@@ -149,19 +150,43 @@ public sealed class OrderService : IOrderService
                     }
                     if (scaledQuantity <= 0)
                         return Result.Failure($"Scaled recipe quantity for '{line.MenuItemNameSnapshot}' is below supported precision.");
-
-                    if (_inventory is null) return Result.Failure("Inventory service is unavailable.");
-                    var consumed = await _inventory.ConsumeAsync(new ConsumeIngredientDto
-                    {
-                        IngredientId = ingredient.IngredientId,
-                        IngredientUnitId = ingredient.IngredientUnitId,
-                        BaseQuantity = scaledQuantity / (decimal)InventoryPrecision.QuantityScale,
-                        OrderLineId = line.Id,
-                        Notes = $"Order {order.OrderNumber}, line {line.Id}"
-                    });
-                    if (!consumed.IsSuccess)
-                        return Result.Failure($"Could not consume recipe for {line.MenuItemNameSnapshot}: {consumed.Message}");
+                    pendingConsumptions.Add((line, ingredient, scaledQuantity));
                 }
+            }
+
+            var requiredByIngredient = pendingConsumptions
+                .GroupBy(x => x.Ingredient.IngredientId)
+                .ToDictionary(x => x.Key, x => x.Aggregate(0L, (sum, item) => checked(sum + item.Quantity)));
+            var ingredientIds = requiredByIngredient.Keys.ToArray();
+            var stock = ingredientIds.Length == 0
+                ? new Dictionary<int, Ingredient>()
+                : await _db.Ingredients.AsNoTracking().Include(x => x.CurrentStockPackage)
+                    .Where(x => ingredientIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
+            var shortages = new List<string>();
+            foreach (var required in requiredByIngredient)
+            {
+                if (!stock.TryGetValue(required.Key, out var ingredient) || ingredient.CurrentStockPackage is null)
+                    continue; // The inventory service returns the precise missing-source validation.
+                var available = Math.Max(0L, ingredient.CurrentStockPackage.RemainingQuantity);
+                if (available < required.Value)
+                    shortages.Add($"{ingredient.Name}: required {required.Value / 1_000_000m:0.######}, available {available / 1_000_000m:0.######}");
+            }
+            if (shortages.Count > 0 && !allowShortage)
+                return Result.Failure("SHORTAGE: Insufficient Current Stock Source quantity. Confirm again only if you want to continue and record the deficit on the same package. " + string.Join("; ", shortages));
+
+            foreach (var pending in pendingConsumptions)
+            {
+                if (_inventory is null) return Result.Failure("Inventory service is unavailable.");
+                var consumed = await _inventory.ConsumeAsync(new ConsumeIngredientDto
+                {
+                    IngredientId = pending.Ingredient.IngredientId,
+                    IngredientUnitId = pending.Ingredient.IngredientUnitId,
+                    BaseQuantity = pending.Quantity / (decimal)InventoryPrecision.QuantityScale,
+                    OrderLineId = pending.OrderLine.Id,
+                    Notes = $"Order {order.OrderNumber}, line {pending.OrderLine.Id}"
+                });
+                if (!consumed.IsSuccess)
+                    return Result.Failure($"Could not consume recipe for {pending.OrderLine.MenuItemNameSnapshot}: {consumed.Message}");
             }
 
             // InventoryService saves and clears the shared DbContext through UnitOfWork.
