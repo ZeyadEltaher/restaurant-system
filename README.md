@@ -74,8 +74,8 @@ GitHub Actions runs restore, Release build, and the test suite on pushes and pul
 - [ ] Review transaction history and verify package movement IDs and signed quantities/values.
 - [ ] Close the application, back up the SQLite database file, and verify the backup can be restored.
 
-## MVP boundaries
+## Current implementation boundaries
 
-This MVP focuses on ingredient and inventory operations. Sales/orders, recipes and recipe costing, supplier/customer master data, user accounts and permissions, multi-branch support, reporting/export, and a backup/restore management screen are not included.
+Ingredient and package-based inventory operations are implemented. Menu item and recipe foundations are being added in Phase 3: menu-item persistence/editor, recipe persistence and validation, unit-conversion snapshots, optional ingredient lines, preparation notes, and an initial current-stock-based recipe-cost estimate. Full recipe authoring UI and acceptance verification are still in progress. Sales/orders, POS, tax/service charge, payments, supplier purchasing, user accounts/permissions, multi-branch support, reporting/export, and a backup/restore management screen are not included yet.
 
 Before a customer rollout, run the full acceptance checklist with representative data on the target operating system and verify the customer's backup procedure.
