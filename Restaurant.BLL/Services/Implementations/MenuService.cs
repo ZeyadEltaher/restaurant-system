@@ -15,13 +15,27 @@ public sealed class MenuService : IMenuService
     public async Task<Result<IReadOnlyList<MenuItemDto>>> GetMenuAsync()
     {
         var items = await _db.MenuItems.AsNoTracking()
-            .Include(x => x.Recipe).ThenInclude(x => x!.Ingredients)
+            .Include(x => x.Recipe).ThenInclude(x => x!.Ingredients).ThenInclude(x => x.Ingredient).ThenInclude(x => x.StockBalance)
             .OrderBy(x => x.Name).ToListAsync();
         var result = items.Select(x => new MenuItemDto {
             Id=x.Id, Name=x.Name, Description=x.Description, PriceMinorUnits=x.PriceMinorUnits,
             IsActive=x.IsActive, RecipeId=x.Recipe?.Id, RecipeYieldServings=x.Recipe?.YieldServings ?? 0
         }).ToList();
         return Result<IReadOnlyList<MenuItemDto>>.Success(result);
+    }
+
+    private static decimal CalculateRecipeCost(Recipe? recipe)
+    {
+        if(recipe is null) return 0;
+        decimal total=0;
+        foreach(var line in recipe.Ingredients)
+        {
+            var balance=line.Ingredient.StockBalance;
+            if(balance is null || balance.Quantity<=0 || balance.InventoryValue<=0) continue;
+            var estimatedLineCost=(decimal)line.QuantityBaseUnits*balance.InventoryValue/balance.Quantity;
+            total+=decimal.Round(estimatedLineCost,0,MidpointRounding.AwayFromZero);
+        }
+        return total;
     }
 
     public async Task<Result<MenuItemDto>> SaveMenuItemAsync(SaveMenuItemDto dto)
