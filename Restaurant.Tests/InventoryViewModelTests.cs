@@ -178,7 +178,6 @@ public class InventoryViewModelTests
         var line = Assert.Single(viewModel.PurchaseStockLines);
         line.PackageCount = 3;
         line.SelectedUnit = viewModel.PackagingUnits[0];
-        line.PackageQuantity = 12;
         line.TotalValue = 150;
 
         viewModel.Notes = "November purchase";
@@ -194,7 +193,7 @@ public class InventoryViewModelTests
         var package = Assert.Single(submitted.Lines);
         Assert.Equal(10, package.IngredientUnitId);
         Assert.Equal(3, package.PackageCount);
-        Assert.Equal(12, package.PackageQuantity);
+        Assert.Equal(36m, line.TotalQuantity);
         Assert.Equal(150, package.TotalValue);
 
         Assert.Null(viewModel.ErrorMessage);
@@ -219,7 +218,7 @@ public class InventoryViewModelTests
         var line = Assert.Single(viewModel.PurchaseStockLines);
         line.PackageCount = 2;
         line.SelectedUnit = viewModel.PackagingUnits[0];
-        line.PackageQuantity = 0;
+        line.PackageCount = 0;
         line.TotalValue = 100;
 
         await viewModel.PurchaseCommand.ExecuteAsync(null);
