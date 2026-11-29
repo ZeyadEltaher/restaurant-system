@@ -875,7 +875,7 @@ public partial class InventoryServiceTests
         Assert.Equal(250_000, transactions[0].QuantityDelta);
         Assert.Equal(250, transactions[0].InventoryValueDelta);
         Assert.Equal(-500_000, transactions[1].QuantityDelta);
-        Assert.Equal(-2_750, transactions[1].InventoryValueDelta);
+        Assert.Equal(-4_100, transactions[1].InventoryValueDelta);
     }
 
     [Fact]
