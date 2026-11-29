@@ -23,6 +23,9 @@ public class IngredientDetailsDto
     public decimal StockQuantityDisplay =>
         StockQuantity / (decimal)Restaurant.DAL.Entities.InventoryPrecision.QuantityScale;
 
+    public string StockQuantityWithUnitDisplay =>
+        $"{StockQuantityDisplay:0.######} {BaseUnitSymbol}";
+
     public long InventoryValue { get; set; }
 
     public decimal InventoryValueDisplay => InventoryValue / 100m;
