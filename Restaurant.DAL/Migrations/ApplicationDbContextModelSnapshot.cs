@@ -28,6 +28,7 @@ namespace Restaurant.DAL.Migrations
                     b.HasKey("Id");
                     b.HasIndex("Name").IsUnique();
                     b.ToTable("MenuItems", null, t => t.HasCheckConstraint("CK_MenuItems_Price", "\"PriceMinorUnits\" >= 0"));
+                    b.Navigation("Recipe");
                 });
             modelBuilder.Entity("Restaurant.DAL.Entities.Recipe", b =>
                 {
@@ -374,8 +375,6 @@ namespace Restaurant.DAL.Migrations
 
             modelBuilder.Entity("Restaurant.DAL.Entities.MenuItem", b =>
                 {
-                    b.HasOne("Restaurant.DAL.Entities.Recipe", "Recipe").WithOne("MenuItem").HasForeignKey("Restaurant.DAL.Entities.Recipe", "MenuItemId").OnDelete(DeleteBehavior.Restrict);
-                    b.Navigation("Recipe");
                 });
             modelBuilder.Entity("Restaurant.DAL.Entities.Recipe", b =>
                 {
