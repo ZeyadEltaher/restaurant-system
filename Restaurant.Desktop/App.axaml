@@ -268,7 +268,7 @@
         </Style>
         <Style Selector="TabControl TabItem:selected">
             <Setter Property="Background" Value="{DynamicResource GlassSolidBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
