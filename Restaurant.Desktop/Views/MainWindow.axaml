@@ -35,6 +35,7 @@
         <StackPanel Grid.Row="0" Spacing="10">
             <TextBlock Text="Ingredients"  Classes="h1"/>
             <TextBlock Text="Manage ingredient records, configured units and the current stock source." Classes="secondary" TextWrapping="Wrap"/>
+            <TextBlock Text="Loading ingredients..." Classes="secondary" IsVisible="{Binding Ingredients.IsLoading}"/>
 
             <Border Classes="surface" Padding="12">
                 <StackPanel Spacing="8">
@@ -326,6 +327,7 @@
                            
                            Classes="h1"/>
             <TextBlock Text="Create reusable units for ingredient measurement and packaging." Classes="secondary" TextWrapping="Wrap"/>
+            <TextBlock Text="Loading units..." Classes="secondary" IsVisible="{Binding Units.IsLoading}"/>
 
                 <Border Classes="surface"
                         Padding="12">
@@ -441,6 +443,7 @@
                            
                            Classes="h1"/>
             <TextBlock Text="Record stock movements and review package-level inventory history." Classes="secondary" TextWrapping="Wrap"/>
+            <TextBlock Text="Loading inventory..." Classes="secondary" IsVisible="{Binding Inventory.IsLoading}"/>
 
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ComboBox Width="300"
@@ -953,6 +956,7 @@
             <StackPanel Spacing="12">
             <TextBlock Text="Menu Item"  Classes="h1"/>
             <TextBlock Text="Maintain menu item details, images, prices and recipe definitions." Classes="secondary" TextWrapping="Wrap"/>
+            <TextBlock Text="Loading menu and ingredients..." Classes="secondary" IsVisible="{Binding Menu.IsBusy}"/>
             <Button Content="New menu item" Command="{Binding Menu.NewCommand}" HorizontalAlignment="Left"/>
             <TextBox Text="{Binding Menu.Name}" PlaceholderText="Menu item name"/>
             <TextBox Text="{Binding Menu.Description}" PlaceholderText="Description" AcceptsReturn="True" MinHeight="64"/>
@@ -1057,6 +1061,7 @@
             <StackPanel Spacing="10">
             <TextBlock Text="Create Draft Order"  Classes="h1"/>
             <TextBlock Text="Orders snapshot menu names and prices when saved. Only active menu items can be added." Foreground="{DynamicResource InkSecondaryBrush}" TextWrapping="Wrap"/>
+            <TextBlock Text="Loading orders..." Classes="secondary" IsVisible="{Binding Orders.IsBusy}"/>
             <ComboBox ItemsSource="{Binding Orders.MenuItems}" SelectedItem="{Binding Orders.SelectedMenuItem}" PlaceholderText="Choose active menu item">
               <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
