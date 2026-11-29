@@ -287,13 +287,13 @@ The old `project_context.txt` (large stale source snapshot) was removed. This do
 - [x] Display estimated recipe total cost and cost per serving.
 - [x] Recipe estimate uses current positive aggregate ingredient quantity/value; it is explicitly labelled as an estimate, not a locked historical cost or stock reservation.
 - [x] Regression tests for menu/recipe persistence, conversion snapshots, optional lines, preparation notes, invalid yield, duplicate ingredients, cross-ingredient unit rejection, case-insensitive menu-name uniqueness and recipe replacement/edit.
-- [ ] Current branch-head Release build, full test suite and desktop publish verification.
+- [x] Current branch-head Release build, full test suite and desktop publish verification (95 tests passed; Windows x64 and Linux x64 desktop publish succeeded).
 
 **Implementation decisions:** selling prices and inventory values are integer minor currency units (EGP piastres); recipe quantities use `InventoryPrecision.QuantityScale` (six decimal places). The selected ingredient unit, entered quantity and conversion factor are snapshotted so later unit configuration changes do not rewrite existing recipe quantities. Yield is a positive integer number of servings. Optional ingredients are stored as optional recipe lines. The current-stock estimate uses positive aggregate quantity/value and may change when inventory changes; it is not a historical cost lock, reservation or guaranteed margin.
 
 **Scope boundary:** this phase delivers the menu and recipe business foundation and desktop workflows. Sales/orders, POS checkout, taxes/service charges, payments, supplier/customer master data, staff accounts/permissions, multi-location, reporting/export and full backup/restore management remain outside Phase 3.
 
-**Phase 3 status:** implementation and regression-test code are committed. Final CI verification is not yet confirmed for the latest branch head; do not treat the phase as release-verified until the current-head workflow is green.
+**Phase 3 status: COMPLETE.** The latest branch-head CI run verified a Release build, all 95 tests passing (0 failures, 0 skipped), and successful Windows x64 and Linux x64 desktop publishing. The packaging-unit conversion fix was also manually confirmed by the operator. CI run: [46270682216](https://github.com/ZeyadEltaher/restaurant-system/actions/runs/46270682216); desktop publish run: [46270682198](https://github.com/ZeyadEltaher/restaurant-system/actions/runs/46270682198).
  
 ## 12. Inventory MVP release acceptance
 - [ ] Create/reject ingredients and base units correctly.
@@ -312,14 +312,14 @@ The old `project_context.txt` (large stale source snapshot) was removed. This do
 - [ ] Backup and restore procedure succeeds.
 
 ## 13. Product boundary
-This branch should be described as an ingredient/inventory MVP with package-based valuation and source rules. It is not yet a complete POS or restaurant-management system until the additional operational modules and release requirements above are implemented and validated.
+The application is being built as the restaurant's operational system, with scope determined by the project roadmap and owner requirements. Avoid treating generic POS features (payments, cash drawers, taxes, customers, delivery integrations, etc.) as planned requirements unless explicitly requested.
 
-## 14. Document maintenance
+## 14. Phase 4 — Sales & Order Management (planned; not started)\n\n**Goal:** create, manage and fulfill restaurant orders, preserving order-level pricing snapshots and linking orders to recipes and inventory consumption. Menu items in the menu UI must support images: each item may have its own image, and items without one display a shared/default food image placeholder.\n\n**Planned work sequence:**\n- [ ] Order domain and persistence: order, order lines, status/type, order number, totals and notes; persist historical item name/price snapshots.\n- [ ] Order creation/editing: select active menu items, quantities, line totals, subtotal/total, notes and validation.\n- [ ] Order lifecycle and controlled status transitions.\n- [ ] Integrate recipe scaling per ordered quantity and preserve relevant snapshots.\n- [ ] Define and implement the inventory-consumption point, transaction linkage and idempotent processing using existing inventory/valuation/negative-stock rules.\n- [ ] Orders UI: searchable/filterable list, creation/cart and details with status and traceable inventory transactions.\n- [ ] Menu item image support: image selection/storage and a consistent default placeholder when no image is assigned; image presentation in relevant menu views.\n- [ ] Tests for lifecycle, pricing snapshots, recipe scaling, consumption/valuation, idempotency, persistence and regressions.\n- [ ] Current-head Release build, full test suite and desktop publish verification.\n\n**Phase 4 acceptance criteria:** users can create and manage orders from active menu items, order pricing is historically stable, recipes scale appropriately, inventory changes are traceable and follow the existing stock-source valuation rules, and menu items show either their assigned image or a default image.\n\n**Explicit scope note:** previously suggested generic POS features such as payment processing, cash drawer, taxes/service charges, customer management, delivery integrations, table management, KDS, multi-branch and advanced analytics are not requirements for this project and are not included in the roadmap unless the owner later requests them.\n\n## 15. Document maintenance
 After meaningful changes, update this file with date, business decision, implementation status, verification status, acceptance-test changes and outstanding risks. Never label unverified functionality as complete.
 
 ---
 
-## 15. Execution update — Phase 0/1/2 work (2026-11-29)
+## 16. Execution update — phases 0–3 (2026-11-29)
 
 ### Implemented during this execution
 
@@ -332,12 +332,12 @@ After meaningful changes, update this file with date, business decision, impleme
 - **Startup backup:** before database migrations, the desktop app creates a SQLite backup when an existing database is present, in a `backups` directory beside the database, retaining the newest 10 backups.
 - **Backup test:** automated test creates a SQLite backup and verifies its contents; it also checks the copied backup file is readable as a restored database.
 
-### Verification state
+### Latest verification state
 
-- **Verified on GitHub Actions at HEAD `eb90db9c145debab4e1ea3cad8f136db3258e0ea`: Release build succeeded and all 84 tests passed (0 failures, 0 skipped).**
-- Linux x64 and Windows x64 self-contained desktop publish jobs both completed successfully and uploaded artifacts.
-- The opening-stock migration and backup test are included in the green test run.
-- Repository-side code review and automated checks support completing Phases 0, 1 and 2 for the committed implementation scope.
+- **Current branch HEAD `664aea8b3a9adbc588e583f45d6705b8aa7ab3bb`: Release build succeeded and all 95 tests passed (0 failures, 0 skipped).**
+- Linux x64 and Windows x64 desktop publish jobs both succeeded.
+- CI: [run 46270682216](https://github.com/ZeyadEltaher/restaurant-system/actions/runs/46270682216); publish: [run 46270682198](https://github.com/ZeyadEltaher/restaurant-system/actions/runs/46270682198).
+- Phase 3 menu/recipe code and regression tests are verified; the packaging conversion issue was manually confirmed fixed by the operator.
 - **Not performed remotely:** interactive desktop UI acceptance and a hands-on restore drill in the user's local Linux desktop environment.
 
 ### Remaining local operator verification
@@ -347,4 +347,4 @@ After meaningful changes, update this file with date, business decision, impleme
 - [ ] Confirm first-run/startup behavior and perform a disposable-database backup restore drill.
 - [ ] Report any UI/runtime issue for follow-up.
 
-**Status:** Phases 0, 1 and 2 are complete for implementation, automated verification and remote review. The only planned next step is local desktop acceptance/recovery verification by the operator.
+**Status:** Phases 0–3 are complete for committed implementation scope and automated verification. Local desktop acceptance/recovery drill remain operator tasks; Phase 4 has not started.
