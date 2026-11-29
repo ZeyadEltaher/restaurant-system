@@ -19,7 +19,5 @@ public class MenuItemConfiguration : IEntityTypeConfiguration<MenuItem>
         builder.Property(x => x.IsActive).HasDefaultValue(true).IsRequired();
         builder.Property(x => x.CreatedAtUtc).IsRequired();
         builder.HasIndex(x => x.Name).IsUnique();
-        builder.HasOne(x => x.Recipe).WithOne(x => x.MenuItem)
-            .HasForeignKey<Recipe>(x => x.MenuItemId).OnDelete(DeleteBehavior.Restrict);
     }
 }
