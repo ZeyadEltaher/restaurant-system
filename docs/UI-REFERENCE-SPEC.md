@@ -147,8 +147,10 @@ Apply the reference to those real workflows:
 - Ingredients, Units, Inventory, Menu and Orders retain their existing bindings, commands, persisted data and business rules. Detail/edit workspaces use glass content panels; neutral padded operation cards share the same surface system.
 - Focus, hover, pressed, selected and disabled feedback are defined centrally. Main action buttons use the accent treatment; warnings remain visually distinct.
 - The unchanged uploaded source is preserved as `docs/ui-reference/MainWindow.axaml.gz`; restore instructions and its SHA-256 are in `docs/ui-reference/README.md`.
+- Explicit empty/selection prompts and loading feedback are bound to view-model state for Ingredients, Units, Inventory, Menu and Orders.
 - No sample dashboard data, unrelated sample modules or fabricated charts are included.
-- Automated Release build/tests/publish and graphical runtime acceptance are separate checks. A compile does not prove rendering; do not claim runtime acceptance without launching and inspecting the desktop app.
+- Final runtime acceptance was performed against the self-contained Linux package: all five tabs were opened, empty states were inspected, and the app was resized to 1040×680. No startup/runtime log errors were observed.
+- Final Release build, 102 tests and Linux/Windows self-contained publishing passed. See the final acceptance record in docs/MVP-PROGRESS-AND-ROADMAP.md.
 
 ## 8. Source fidelity
 
@@ -156,3 +158,7 @@ Apply the reference to those real workflows:
 - The reference contains a mock Root & Reed overview with sample names, orders, dollar values, static percentages and sample notifications. None are valid Restaurant data.
 - It uses blur on ambient background ellipses; it does not apply true backdrop blur to every card.
 - It does not contain a complete cross-window transition framework.
+
+
+## 9. Final acceptance
+Phase 5 was completed on 2026-11-29. The final branch-head Release build and all 102 tests passed; Linux x64 and Windows x64 self-contained packages published successfully. The Linux package was launched in an X11 virtual display, all five module tabs and empty/selection states were visually inspected, tab navigation was exercised, and the minimum supported 1040×680 window size was checked. The original uploaded XAML remains preserved byte-for-byte in the compressed documentation archive described in docs/ui-reference/README.md.
