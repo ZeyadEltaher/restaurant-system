@@ -27,6 +27,7 @@ public sealed class UnitsViewModel : ViewModelBase
     }
 
     public ObservableCollection<UnitListDto> Units { get; } = [];
+    public bool HasUnits => Units.Count > 0;
 
     public IAsyncRelayCommand LoadCommand { get; }
     public IAsyncRelayCommand CreateCommand { get; }
@@ -88,6 +89,7 @@ public sealed class UnitsViewModel : ViewModelBase
             foreach (var unit in result.Data ?? [])
                 Units.Add(unit);
 
+            OnPropertyChanged(nameof(HasUnits));
         }
         catch (Exception ex)
         {
