@@ -172,4 +172,33 @@ public class MenuServiceTests
         Assert.Equal(1_000m, listed.RecipeCostMinorUnits);
         Assert.Equal(500m, listed.CostPerServingMinorUnits);
     }
+
+    [Fact]
+    public async Task SaveRecipe_ShouldRejectPackagingUnitsAsRecipeMeasurements()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options;
+        await using var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var unit = await db.Units.SingleAsync(x => x.Id == 2);
+        var ingredient = new Ingredient { Name = "Rice", BaseUnit = unit, CreatedAtUtc = DateTime.UtcNow };
+        db.Ingredients.Add(ingredient);
+        await db.SaveChangesAsync();
+        var packageUnit = new IngredientUnit {
+            Ingredient = ingredient, Unit = unit, IsPackaging = true,
+            ConversionFactor = InventoryPrecision.QuantityScale
+        };
+        db.IngredientUnits.Add(packageUnit);
+        await db.SaveChangesAsync();
+        var service = new MenuService(db);
+        var menu = await service.SaveMenuItemAsync(new SaveMenuItemDto { Name = "Rice Bowl", PriceMinorUnits = 1500 });
+        var result = await service.SaveRecipeAsync(new SaveRecipeDto {
+            MenuItemId = menu.Data!.Id, YieldServings = 1,
+            Ingredients = [new RecipeIngredientInputDto {
+                IngredientId = ingredient.Id, IngredientUnitId = packageUnit.Id, QuantityScaled = 1_000_000
+            }]
+        });
+        Assert.False(result.IsSuccess);
+    }
 }
