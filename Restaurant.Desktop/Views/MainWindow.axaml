@@ -1106,6 +1106,7 @@
                 </ItemsControl>
                 <WrapPanel>
                   <Button Content="Confirm" Command="{Binding Orders.ConfirmCommand}" Margin="2"/>
+                  <Button Content="Confirm anyway — allow same-package deficit" Command="{Binding Orders.ConfirmWithShortageCommand}" IsVisible="{Binding Orders.NeedsShortageConfirmation}" Margin="2"/>
                   <Button Content="Preparing" Command="{Binding Orders.PrepareCommand}" Margin="2"/>
                   <Button Content="Ready" Command="{Binding Orders.ReadyCommand}" Margin="2"/>
                   <Button Content="Complete" Command="{Binding Orders.CompleteCommand}" Margin="2"/>
