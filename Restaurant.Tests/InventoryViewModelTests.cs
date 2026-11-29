@@ -251,7 +251,6 @@ public class InventoryViewModelTests
         var line = Assert.Single(viewModel.PurchaseStockLines);
         line.PackageCount = 2;
         line.SelectedUnit = viewModel.PackagingUnits[0];
-        line.PackageQuantity = 12;
         line.TotalValue = 100;
 
         await viewModel.PurchaseCommand.ExecuteAsync(null);
