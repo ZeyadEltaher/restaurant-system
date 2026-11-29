@@ -12,6 +12,8 @@ public class ApplicationDbContext : DbContext
     }
 
     public DbSet<Unit> Units => Set<Unit>();
+    public DbSet<RestaurantOrder> Orders => Set<RestaurantOrder>();
+    public DbSet<RestaurantOrderLine> OrderLines => Set<RestaurantOrderLine>();
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
