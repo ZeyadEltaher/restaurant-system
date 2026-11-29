@@ -17,5 +17,7 @@ public class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         builder.Property(x => x.Instructions).HasMaxLength(4000);
         builder.Property(x => x.UpdatedAtUtc).IsRequired();
         builder.HasIndex(x => x.MenuItemId).IsUnique();
+        builder.HasOne(x => x.MenuItem).WithMany()
+            .HasForeignKey(x => x.MenuItemId).OnDelete(DeleteBehavior.Restrict);
     }
 }
