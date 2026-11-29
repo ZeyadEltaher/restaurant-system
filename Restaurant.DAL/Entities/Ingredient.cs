@@ -15,6 +15,8 @@ public class Ingredient
 
     public bool IsActive { get; set; } = true;
 
+    public bool OpeningStockRecorded { get; set; }
+
     public DateTime CreatedAtUtc { get; set; }
 
     public Unit BaseUnit { get; set; } = null!;
