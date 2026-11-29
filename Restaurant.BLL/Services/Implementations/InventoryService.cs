@@ -157,13 +157,16 @@ public class InventoryService : IInventoryService
                 "Opening stock quantity or value exceeds the supported range.");
         }
 
+        ingredient.OpeningStockRecorded = true;
+
         var now = DateTime.UtcNow;
 
         foreach (var line in preparedLines)
         {
-            // Persist a zero-delta opening transaction for empty lines so the
-            // one-time opening-stock guard remains effective even when all
-            // entered packages have zero remaining stock.
+            // Empty packages do not represent available stock.
+            if (line.RemainingQuantity == 0)
+                continue;
+
             var transaction = new InventoryTransaction
             {
                 IngredientId = ingredient.Id,
