@@ -142,9 +142,13 @@ Apply the reference to those real workflows:
 ## 7. Implementation and verification
 
 - Shared resources/global styles: `Restaurant.Desktop/App.axaml`.
-- Actual application shell: `Restaurant.Desktop/Views/MainWindow.axaml`; existing bindings and commands are retained while applying the ambient backdrop and reusable glass treatment to bordered module surfaces.
-- Existing desktop app is a single main window with five tabs; the sample's unrelated navigation entries and dashboard data are not being introduced.
-- Build/runtime launch and per-module visual/interaction acceptance remain required before Phase 5 can be called complete.
+- Actual application shell and all five module views: `Restaurant.Desktop/Views/MainWindow.axaml`.
+- The shell uses a compact glass brand bar, existing horizontal module navigation, three ambient background fields and a full-height content region.
+- Ingredients, Units, Inventory, Menu and Orders retain their existing bindings, commands, persisted data and business rules. Detail/edit workspaces use glass content panels; neutral padded operation cards share the same surface system.
+- Focus, hover, pressed, selected and disabled feedback are defined centrally. Main action buttons use the accent treatment; warnings remain visually distinct.
+- The unchanged uploaded source is preserved as `docs/ui-reference/MainWindow.axaml.gz`; restore instructions and its SHA-256 are in `docs/ui-reference/README.md`.
+- No sample dashboard data, unrelated sample modules or fabricated charts are included.
+- Automated Release build/tests/publish and graphical runtime acceptance are separate checks. A compile does not prove rendering; do not claim runtime acceptance without launching and inspecting the desktop app.
 
 ## 8. Source fidelity
 
