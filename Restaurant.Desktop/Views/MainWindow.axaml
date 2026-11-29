@@ -1101,7 +1101,6 @@
                     <TextBlock Text="Choose an order from the list to review its status, items and inventory trace."
                                Classes="secondary" TextWrapping="Wrap"/>
                   </StackPanel>
-              </StackPanel>
                 </Border>
                 <StackPanel Spacing="8" IsVisible="{Binding Orders.HasSelectedOrder}">
                 <TextBlock Text="{Binding Orders.SelectedOrder.OrderNumber}"/>
