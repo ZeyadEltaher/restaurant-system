@@ -1213,6 +1213,7 @@ private sealed class TestDatabase : IAsyncDisposable
         public int IngredientId { get; private set; }
         public int IngredientUnitId { get; private set; }
         public int SecondaryPackagingIngredientUnitId { get; private set; }
+        private long _seedPackageId;
 
         private TestDatabase(
             SqliteConnection connection,
@@ -1299,7 +1300,7 @@ private sealed class TestDatabase : IAsyncDisposable
                 StockBalance = new IngredientStockBalance
                 {
                     Quantity = unitStockQuantity,
-                    UnassignedQuantity = unitStockQuantity,
+                    UnassignedQuantity = 0,
                     InventoryValue = inventoryValue,
                     UpdatedAtUtc = now
                 }
@@ -1328,12 +1329,44 @@ private sealed class TestDatabase : IAsyncDisposable
 
             await context.SaveChangesAsync();
 
+            var seedTransaction = new InventoryTransaction
+            {
+                IngredientId = ingredient.Id,
+                IngredientUnitId = selectedIngredientUnit.Id,
+                Type = InventoryTransactionType.Purchase,
+                QuantityDelta = unitStockQuantity,
+                InventoryValueDelta = inventoryValue,
+                CreatedAtUtc = now
+            };
+
+            var seedPackage = new StockPackage
+            {
+                IngredientUnit = selectedIngredientUnit,
+                CreatedFromTransaction = seedTransaction,
+                OriginalQuantity = Math.Max(1L, unitStockQuantity),
+                RemainingQuantity = unitStockQuantity,
+                OriginalValue = inventoryValue,
+                RemainingValue = inventoryValue,
+                Status = unitStockQuantity > 0
+                    ? PackageStatus.Opened
+                    : PackageStatus.Empty,
+                CreatedAtUtc = now
+            };
+
+            context.InventoryTransactions.Add(seedTransaction);
+            context.StockPackages.Add(seedPackage);
+            await context.SaveChangesAsync();
+
+            ingredient.CurrentStockPackageId = seedPackage.Id;
+            await context.SaveChangesAsync();
+
             return new TestDatabase(connection, context)
             {
                 IngredientId = ingredient.Id,
                 IngredientUnitId = selectedIngredientUnit.Id,
                 SecondaryPackagingIngredientUnitId =
-                    secondaryPackagingIngredientUnit.Id
+                    secondaryPackagingIngredientUnit.Id,
+                _seedPackageId = seedPackage.Id
             };
         }
 
@@ -1372,13 +1405,24 @@ private sealed class TestDatabase : IAsyncDisposable
                 CreatedAtUtc = createdAtUtc
             };
 
+            if (_seedPackageId != 0)
+            {
+                var ingredient = await Context.Ingredients
+                    .SingleAsync(x => x.Id == IngredientId);
+                ingredient.CurrentStockPackageId = null;
+
+                var seedPackage = await Context.StockPackages
+                    .SingleAsync(x => x.Id == _seedPackageId);
+                Context.StockPackages.Remove(seedPackage);
+                _seedPackageId = 0;
+            }
+
             Context.Add(package);
+            await Context.SaveChangesAsync();
 
-            var unitBalance = await Context.Set<IngredientStockBalance>()
-                .SingleAsync(x => x.IngredientUnitId == IngredientUnitId);
-
-            unitBalance.UnassignedQuantity -= remainingQuantity;
-
+            var owner = await Context.Ingredients
+                .SingleAsync(x => x.Id == IngredientId);
+            owner.CurrentStockPackageId = package.Id;
             await Context.SaveChangesAsync();
 
             return package;
