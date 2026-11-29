@@ -367,18 +367,17 @@ public partial class InventoryServiceTests
 
         Assert.Empty(await database.Context.StockPackages.ToListAsync());
 
-        var openingTransaction = Assert.Single(
-            await database.Context.InventoryTransactions
-                .Where(x => x.Type == InventoryTransactionType.OpeningStock)
-                .ToListAsync());
-        Assert.Equal(0, openingTransaction.QuantityDelta);
-        Assert.Equal(0, openingTransaction.InventoryValueDelta);
-        Assert.Equal("Initial stock, currently empty", openingTransaction.Notes);
+        var ingredientRecord = await database.Context.Ingredients
+            .SingleAsync(x => x.Id == database.IngredientId);
+        Assert.True(ingredientRecord.OpeningStockRecorded);
+        Assert.Empty(await database.Context.InventoryTransactions
+            .Where(x => x.Type == InventoryTransactionType.OpeningStock)
+            .ToListAsync());
 
         var secondResult = await database.Service.OpenStockAsync(dto);
         Assert.False(secondResult.IsSuccess);
         Assert.Contains("already been recorded", secondResult.Message);
-        Assert.Single(await database.Context.InventoryTransactions
+        Assert.Empty(await database.Context.InventoryTransactions
             .Where(x => x.Type == InventoryTransactionType.OpeningStock)
             .ToListAsync());
     }
