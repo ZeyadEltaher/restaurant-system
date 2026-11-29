@@ -7,7 +7,6 @@ public sealed class PurchaseStockLineViewModel : ObservableObject
 {
     private int _packageCount = 1;
     private IngredientUnitDto? _selectedUnit;
-    private decimal _packageQuantity;
     private decimal _totalValue;
 
     public int PackageCount
@@ -23,15 +22,9 @@ public sealed class PurchaseStockLineViewModel : ObservableObject
     public IngredientUnitDto? SelectedUnit
     {
         get => _selectedUnit;
-        set => SetProperty(ref _selectedUnit, value);
-    }
-
-    public decimal PackageQuantity
-    {
-        get => _packageQuantity;
         set
         {
-            if (SetProperty(ref _packageQuantity, value))
+            if (SetProperty(ref _selectedUnit, value))
                 OnPropertyChanged(nameof(TotalQuantity));
         }
     }
@@ -42,5 +35,6 @@ public sealed class PurchaseStockLineViewModel : ObservableObject
         set => SetProperty(ref _totalValue, value);
     }
 
-    public decimal TotalQuantity => PackageCount * PackageQuantity;
+    public decimal TotalQuantity =>
+        PackageCount * (SelectedUnit?.ConversionFactor ?? 0m);
 }
