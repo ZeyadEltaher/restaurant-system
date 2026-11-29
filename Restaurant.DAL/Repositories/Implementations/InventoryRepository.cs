@@ -39,6 +39,9 @@ public class InventoryRepository : IInventoryRepository
                     x.Type == InventoryTransactionType.OpeningStock);
     }
 
+    public Task<bool> HasOrderLineConsumptionAsync(long orderLineId, int ingredientId)
+        => _context.InventoryTransactions.AnyAsync(x => x.OrderLineId == orderLineId && x.IngredientId == ingredientId && x.Type == InventoryTransactionType.Consumption);
+
     public async Task<List<InventoryTransaction>> GetTransactionsAsync(
         int ingredientId,
         int take = 200)
