@@ -14,7 +14,7 @@ Implemented code does not automatically mean verified: build, tests and end-to-e
 ### Modules evidenced
 - Ingredients: list, create, edit name, activate/deactivate, details, attach ingredient units, CSS selection.
 - Reusable Units: create/list.
-- Inventory: opening stock, purchases, consumption, waste, adjustment in/out, purchase return, transaction history, shortage warning/confirmation.
+- Inventory: opening stock, purchases, consumption, waste, adjustment in/out, purchase return, transaction history, shortage warning/confirmation.\n- Menu: menu item create/edit, active availability and EGP selling price.\n- Recipes: recipe create/edit, yield, ingredients and measurement units, conversion snapshots, optional lines, preparation notes/instructions, scaling preview and current-stock cost estimate.
 - Orders and Overview ViewModels contained sample/demo data and were not instantiated by MainViewModel nor bound as functional tabs; they were removed.
 - Typed custom unit input recently committed, pending build/test verification.
 
@@ -30,7 +30,7 @@ Implemented code does not automatically mean verified: build, tests and end-to-e
 Service responsibilities:
 - IngredientService: ingredient lifecycle, attaching units, CSS.
 - UnitService: reusable unit validation and creation.
-- InventoryService: inventory operations and valuation rules.
+- InventoryService: inventory operations and valuation rules.\n- MenuService: menu item lifecycle, recipe validation/persistence, conversion snapshots and current-stock recipe cost estimates.
 
 ## 3. Domain model
 
@@ -272,21 +272,29 @@ The old `project_context.txt` (large stale source snapshot) was removed. This do
 - [x] Database migration and startup backup automated tests.
 
 **Phase 2 status: Complete for implemented scope and automated verification.** Desktop recovery drill and visual acceptance are local operator tasks; they do not block code/test completion but should be performed before treating the application as locally accepted.
-### Phase 3 — Menu and recipe foundation (in progress)
+### Phase 3 — Menu and recipe business logic
+
 - [x] Persistent MenuItem, Recipe and RecipeIngredient domain entities.
-- [x] EF configurations, unique indexes, referential integrity and constraints.
-- [x] Database migration and model snapshot updates.
-- [x] Menu service and initial menu-item editor UI.
-- [x] Menu item create/edit validation and duplicate-name prevention.
-- [x] Recipe-save service validation for positive yield/quantity, active ingredient/unit pair, duplicate ingredient lines and note limits.
-- [x] Persist selected ingredient-unit quantity, conversion-factor and base-quantity snapshots; optional line and preparation note.
-- [x] Service tests for menu/recipe persistence and validation rules.
-- [x] Initial recipe cost and cost-per-serving estimates using positive aggregate ingredient balance/value.
-- [ ] Recipe authoring UI, scaling preview, optional-line UX and costing display.
-- [ ] Current HEAD migration/build/test verification.
+- [x] EF configurations, uniqueness, relationships, database constraints, migration and model snapshot.
+- [x] Menu item create/edit, active availability, EGP price persistence in integer piastres, trimmed input and case-insensitive duplicate-name validation.
+- [x] Recipe create/edit with one recipe per menu item, positive integer yield and required ingredient lines.
+- [x] Recipe ingredient validation: active ingredient, selected unit belongs to that ingredient, measurement units only, positive quantity, no duplicate ingredient lines and bounded notes/instructions.
+- [x] Save entered quantity, selected unit and conversion-factor snapshots alongside converted base-unit quantity.
+- [x] Persist optional ingredient flags and preparation notes.
+- [x] Recipe detail hydration includes ingredient and selected unit labels.
+- [x] Menu desktop editor and recipe authoring UI: create/edit menu item, price, availability, ingredient selection, unit selection, quantity, optional line, preparation note, yield and preparation instructions.
+- [x] Recipe scaling preview for a target serving count; preview does not mutate the saved recipe.
+- [x] Display estimated recipe total cost and cost per serving.
+- [x] Recipe estimate uses current positive aggregate ingredient quantity/value; it is explicitly labelled as an estimate, not a locked historical cost or stock reservation.
+- [x] Regression tests for menu/recipe persistence, conversion snapshots, optional lines, preparation notes, invalid yield, duplicate ingredients, cross-ingredient unit rejection, case-insensitive menu-name uniqueness and recipe replacement/edit.
+- [ ] Current branch-head Release build, full test suite and desktop publish verification.
 
-**Implementation decisions:** prices are integer minor units (EGP piastres); recipe quantities use `InventoryPrecision.QuantityScale`. Selected unit, entered quantity and conversion-factor snapshots are stored with the base quantity, so unit changes do not rewrite recipe quantities. Yield is positive integer servings. Recipe costing remains an estimate based on current aggregate ingredient stock/value, not a historical locked cost or stock reservation. Orders/POS, tax, service charge, payments, suppliers, reports and multi-location remain separate phases.
+**Implementation decisions:** selling prices and inventory values are integer minor currency units (EGP piastres); recipe quantities use `InventoryPrecision.QuantityScale` (six decimal places). The selected ingredient unit, entered quantity and conversion factor are snapshotted so later unit configuration changes do not rewrite existing recipe quantities. Yield is a positive integer number of servings. Optional ingredients are stored as optional recipe lines. The current-stock estimate uses positive aggregate quantity/value and may change when inventory changes; it is not a historical cost lock, reservation or guaranteed margin.
 
+**Scope boundary:** this phase delivers the menu and recipe business foundation and desktop workflows. Sales/orders, POS checkout, taxes/service charges, payments, supplier/customer master data, staff accounts/permissions, multi-location, reporting/export and full backup/restore management remain outside Phase 3.
+
+**Phase 3 status:** implementation and regression-test code are committed. Final CI verification is not yet confirmed for the latest branch head; do not treat the phase as release-verified until the current-head workflow is green.
+ 
 ## 12. Inventory MVP release acceptance
 - [ ] Create/reject ingredients and base units correctly.
 - [ ] Create/reuse custom unit and attach; conversions behave correctly.
