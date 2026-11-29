@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Restaurant.Desktop.ViewModels;
@@ -10,6 +11,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     private readonly IServiceScope _inventoryScope;
     private string? _startupError;
     private int _selectedTabIndex;
+    private bool _isSyncingIngredientSelection;
 
     public IngredientsViewModel Ingredients { get; }
     public UnitsViewModel Units { get; }
@@ -51,6 +53,44 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         Inventory.ChangeStockSourceRequested += (_, _) => SelectedTabIndex = 0;
         Ingredients.CurrentStockSourceChanged += async (_, _) =>
             await Inventory.RefreshSelectedIngredientAsync();
+
+        Inventory.PropertyChanged += (_, args) =>
+        {
+            if (_isSyncingIngredientSelection ||
+                args.PropertyName != nameof(InventoryViewModel.SelectedIngredient))
+                return;
+
+            var selected = Inventory.SelectedIngredient;
+            var matching = selected is null
+                ? null
+                : Ingredients.Ingredients.FirstOrDefault(x => x.Id == selected.Id);
+
+            if (ReferenceEquals(Ingredients.SelectedIngredient, matching))
+                return;
+
+            _isSyncingIngredientSelection = true;
+            Ingredients.SelectedIngredient = matching;
+            _isSyncingIngredientSelection = false;
+        };
+
+        Ingredients.PropertyChanged += (_, args) =>
+        {
+            if (_isSyncingIngredientSelection ||
+                args.PropertyName != nameof(IngredientsViewModel.SelectedIngredient))
+                return;
+
+            var selected = Ingredients.SelectedIngredient;
+            var matching = selected is null
+                ? null
+                : Inventory.Ingredients.FirstOrDefault(x => x.Id == selected.Id);
+
+            if (ReferenceEquals(Inventory.SelectedIngredient, matching))
+                return;
+
+            _isSyncingIngredientSelection = true;
+            Inventory.SelectedIngredient = matching;
+            _isSyncingIngredientSelection = false;
+        };
     }
 
     public void Dispose()
