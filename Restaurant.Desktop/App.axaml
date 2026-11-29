@@ -75,6 +75,13 @@
             <Setter Property="BoxShadow" Value="0 8 32 0 #190F1F3D"/>
         </Style>
         <Style Selector="Border.surface">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18"/>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18"/>
+                </Transitions>
+            </Setter>
+
             <Setter Property="Background" Value="{DynamicResource GlassBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -101,6 +108,15 @@
             <Setter Property="Transitions">
                 <Transitions>
                     <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.16"/>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.16"/>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.16"/>
                 </Transitions>
             </Setter>
         </Style>
@@ -194,6 +210,14 @@
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Background" Duration="0:0:0.14"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.14"/>
+                    <BrushTransition Property="Foreground" Duration="0:0:0.14"/>
                 </Transitions>
             </Setter>
         </Style>
