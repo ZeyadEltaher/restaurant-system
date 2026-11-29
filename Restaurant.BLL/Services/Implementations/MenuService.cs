@@ -14,13 +14,19 @@ public sealed class MenuService : IMenuService
 
     public async Task<Result<IReadOnlyList<MenuItemDto>>> GetMenuAsync()
     {
-        var items = await _db.MenuItems.AsNoTracking()
-            .Include(x => x.Recipe).ThenInclude(x => x!.Ingredients).ThenInclude(x => x.Ingredient).ThenInclude(x => x.StockBalance)
-            .OrderBy(x => x.Name).ToListAsync();
-        var result = items.Select(x => new MenuItemDto {
-            Id=x.Id, Name=x.Name, Description=x.Description, PriceMinorUnits=x.PriceMinorUnits,
-            IsActive=x.IsActive, RecipeId=x.Recipe?.Id, RecipeYieldServings=x.Recipe?.YieldServings ?? 0,
-            RecipeCostMinorUnits=CalculateRecipeCost(x.Recipe), CostPerServingMinorUnits=x.Recipe is null || x.Recipe.YieldServings<=0 ? 0 : CalculateRecipeCost(x.Recipe)/x.Recipe.YieldServings
+        var items = await _db.MenuItems.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+        var recipes = await _db.Recipes.AsNoTracking()
+            .Include(x => x.Ingredients).ThenInclude(x => x.Ingredient).ThenInclude(x => x.StockBalance)
+            .ToListAsync();
+        var recipesByMenuItem = recipes.ToDictionary(x => x.MenuItemId);
+        var result = items.Select(x => {
+            recipesByMenuItem.TryGetValue(x.Id, out var recipe);
+            var cost = CalculateRecipeCost(recipe);
+            return new MenuItemDto {
+                Id=x.Id, Name=x.Name, Description=x.Description, PriceMinorUnits=x.PriceMinorUnits,
+                IsActive=x.IsActive, RecipeId=recipe?.Id, RecipeYieldServings=recipe?.YieldServings ?? 0,
+                RecipeCostMinorUnits=cost, CostPerServingMinorUnits=recipe is null || recipe.YieldServings<=0 ? 0 : cost/recipe.YieldServings
+            };
         }).ToList();
         return Result<IReadOnlyList<MenuItemDto>>.Success(result);
     }
@@ -66,9 +72,10 @@ public sealed class MenuService : IMenuService
         if(dto.Ingredients.Any(x=>x.QuantityScaled<=0)) return Result.Failure("Recipe quantities must be positive.");
         if(dto.Ingredients.Select(x=>x.IngredientId).Distinct().Count()!=dto.Ingredients.Count)
             return Result.Failure("Each ingredient can appear only once in a recipe. Combine its quantities.");
-        var item=await _db.MenuItems.Include(x=>x.Recipe).ThenInclude(x=>x!.Ingredients).FirstOrDefaultAsync(x=>x.Id==dto.MenuItemId);
+        var item=await _db.MenuItems.FirstOrDefaultAsync(x=>x.Id==dto.MenuItemId);
         if(item is null) return Result.Failure("Menu item not found.");
         if(!item.IsActive) return Result.Failure("Activate the menu item before editing its recipe.");
+        var recipe=await _db.Recipes.Include(x=>x.Ingredients).FirstOrDefaultAsync(x=>x.MenuItemId==dto.MenuItemId);
         var ids=dto.Ingredients.Select(x=>x.IngredientId).ToArray();
         var units=dto.Ingredients.Select(x=>x.IngredientUnitId).ToArray();
         var valid=await _db.IngredientUnits.AsNoTracking().Include(x=>x.Ingredient)
@@ -93,8 +100,8 @@ public sealed class MenuService : IMenuService
         {
             return Result.Failure($"Recipe quantity conversion failed: {ex.Message}");
         }
-        if(item.Recipe is null) item.Recipe=new Recipe { YieldServings=dto.YieldServings,Instructions=dto.Instructions?.Trim(),UpdatedAtUtc=DateTime.UtcNow,Ingredients=lines };
-        else { item.Recipe.YieldServings=dto.YieldServings; item.Recipe.Instructions=dto.Instructions?.Trim(); item.Recipe.UpdatedAtUtc=DateTime.UtcNow; _db.RecipeIngredients.RemoveRange(item.Recipe.Ingredients); item.Recipe.Ingredients=lines; }
+        if(recipe is null) _db.Recipes.Add(new Recipe { MenuItemId=item.Id,YieldServings=dto.YieldServings,Instructions=dto.Instructions?.Trim(),UpdatedAtUtc=DateTime.UtcNow,Ingredients=lines });
+        else { recipe.YieldServings=dto.YieldServings; recipe.Instructions=dto.Instructions?.Trim(); recipe.UpdatedAtUtc=DateTime.UtcNow; _db.RecipeIngredients.RemoveRange(recipe.Ingredients); recipe.Ingredients=lines; }
         await _db.SaveChangesAsync();
         return Result.Success("Recipe saved.");
     }
