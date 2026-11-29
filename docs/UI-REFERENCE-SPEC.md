@@ -1,6 +1,6 @@
 # UI Reference Specification — Glass Dashboard
 
-Source file: `MainWindow.axaml` (user-uploaded, 52,313 bytes, 820 lines)
+Source file: `MainWindow.axaml` (user-uploaded, 52,313 bytes, 820 lines)\nSource SHA-256: `d9269ffff3e73c7ec3f02e5773440bf176de879d1a202091d4f5fb10e2c646e4`
 Repository: `ZeyadEltaher/restaurant-system`
 Target branch: `mvp/client-ready-inventory`
 Reference role: visual and interaction specification only. The sample's product copy, identities, customer/order records, prices, dates and invented modules are not Restaurant requirements.
