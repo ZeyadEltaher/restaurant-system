@@ -37,5 +37,18 @@ public class DatabaseMigrationTests
             columns.Add(reader.GetString(1));
 
         Assert.Contains("CurrentStockPackageId", columns);
+
+        foreach (var table in new[] { "MenuItems", "Recipes", "RecipeIngredients" })
+        {
+            await using var tableCommand = connection.CreateCommand();
+            tableCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=$name;";
+            tableCommand.Parameters.AddWithValue("$name", table);
+            Assert.Equal(1L, await tableCommand.ExecuteScalarAsync());
+        }
+
+        await using var foreignKeyCommand = connection.CreateCommand();
+        foreignKeyCommand.CommandText = "PRAGMA foreign_key_check;";
+        await using var foreignKeyReader = await foreignKeyCommand.ExecuteReaderAsync();
+        Assert.False(await foreignKeyReader.ReadAsync());
     }
 }
