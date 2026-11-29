@@ -49,7 +49,7 @@ public sealed class MenuService : IMenuService
             return Result<MenuItemDto>.Failure("A menu item with this name already exists.");
         MenuItem item;
         if(dto.Id is null) { item=new MenuItem { CreatedAtUtc=DateTime.UtcNow }; _db.MenuItems.Add(item); }
-        else { item=await _db.MenuItems.FindAsync(dto.Id.Value) ?? throw new InvalidOperationException("Menu item not found."); }
+        else { item=await _db.MenuItems.FindAsync(dto.Id.Value); if (item is null) return Result<MenuItemDto>.Failure("Menu item not found."); }
         item.Name=name; item.Description=dto.Description?.Trim(); item.PriceMinorUnits=dto.PriceMinorUnits; item.IsActive=dto.IsActive;
         await _db.SaveChangesAsync();
         return Result<MenuItemDto>.Success(new MenuItemDto { Id=item.Id,Name=item.Name,Description=item.Description,PriceMinorUnits=item.PriceMinorUnits,IsActive=item.IsActive });
@@ -91,9 +91,10 @@ public sealed class MenuService : IMenuService
     public async Task<Result<RecipeDetailsDto>> GetRecipeAsync(int menuItemId)
     {
         var recipe=await _db.Recipes.AsNoTracking().Include(x=>x.MenuItem).Include(x=>x.Ingredients).ThenInclude(x=>x.Ingredient)
+            .Include(x=>x.Ingredients).ThenInclude(x=>x.IngredientUnit).ThenInclude(x=>x.Unit)
             .FirstOrDefaultAsync(x=>x.MenuItemId==menuItemId);
         if(recipe is null) return Result<RecipeDetailsDto>.Failure("Recipe not found.");
-        var lines=recipe.Ingredients.Select(x=>new RecipeIngredientDetailDto {IngredientId=x.IngredientId,IngredientName=x.Ingredient.Name,QuantityBaseUnits=x.QuantityBaseUnits,ConversionFactorSnapshot=x.ConversionFactorSnapshot,QuantityScaled=x.UnitQuantityScaled,IngredientUnitId=x.IngredientUnitId,IsOptional=x.IsOptional,PreparationNote=x.PreparationNote}).ToList();
+        var lines=recipe.Ingredients.Select(x=>new RecipeIngredientDetailDto {IngredientId=x.IngredientId,IngredientName=x.Ingredient.Name,UnitName=x.IngredientUnit.Unit.Name,UnitSymbol=x.IngredientUnit.Unit.Symbol,QuantityBaseUnits=x.QuantityBaseUnits,ConversionFactorSnapshot=x.ConversionFactorSnapshot,QuantityScaled=x.UnitQuantityScaled,IngredientUnitId=x.IngredientUnitId,IsOptional=x.IsOptional,PreparationNote=x.PreparationNote}).ToList();
         return Result<RecipeDetailsDto>.Success(new RecipeDetailsDto {MenuItemId=menuItemId,YieldServings=recipe.YieldServings,Instructions=recipe.Instructions,Ingredients=lines});
     }
 }
