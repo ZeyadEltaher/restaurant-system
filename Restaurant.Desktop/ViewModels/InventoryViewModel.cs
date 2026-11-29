@@ -70,6 +70,8 @@ public sealed class InventoryViewModel : ViewModelBase
     }
 
     public ObservableCollection<IngredientListDto> Ingredients { get; } = [];
+    public bool HasIngredients => Ingredients.Count > 0;
+    public bool HasSelectedIngredient => SelectedIngredient is not null;
     public ObservableCollection<IngredientUnitDto> IngredientUnits { get; } = [];
     public ObservableCollection<IngredientUnitDto> MeasurementUnits { get; } = [];
     public ObservableCollection<IngredientUnitDto> PackagingUnits { get; } = [];
@@ -221,6 +223,7 @@ public sealed class InventoryViewModel : ViewModelBase
             if (!SetProperty(ref _selectedIngredient, value))
                 return;
 
+            OnPropertyChanged(nameof(HasSelectedIngredient));
             SelectedIngredientDetails = null;
             _pendingShortageAction = null;
             ShortageWarningMessage = null;
@@ -292,6 +295,7 @@ public sealed class InventoryViewModel : ViewModelBase
                     refreshedSelection = ingredient;
             }
 
+            OnPropertyChanged(nameof(HasIngredients));
             SelectedIngredient = refreshedSelection;
 
         }
