@@ -260,8 +260,9 @@ public class InventoryViewModelTests
         viewModel.AddAdjustmentInLineCommand.Execute(null);
 
         var line = Assert.Single(viewModel.AdjustmentInLines);
-        line.SelectedUnit = viewModel.IngredientUnits[1];
+        line.SelectedUnit = viewModel.MeasurementUnits[0];
         line.Quantity = 500;
+        line.ManualValue = 75;
 
         viewModel.Notes = "Inventory correction";
 
@@ -276,6 +277,7 @@ public class InventoryViewModelTests
         var adjustment = Assert.Single(submitted.Lines);
         Assert.Equal(11, adjustment.IngredientUnitId);
         Assert.Equal(500, adjustment.Quantity);
+        Assert.Equal(75, adjustment.ManualValue);
 
         Assert.Null(viewModel.ErrorMessage);
         Assert.False(viewModel.IsBusy);
@@ -389,7 +391,7 @@ public class InventoryViewModelTests
             inventoryService);
 
         viewModel.SelectedIngredient = CreateIngredient();
-        viewModel.ConsumeSelectedUnit = viewModel.IngredientUnits[0];
+        viewModel.ConsumeSelectedUnit = viewModel.MeasurementUnits[1];
         viewModel.ConsumeQuantity = 2;
         viewModel.Notes = "Kitchen consumption";
 
@@ -399,7 +401,7 @@ public class InventoryViewModelTests
             inventoryService.SubmittedConsumeDto);
 
         Assert.Equal(1, submitted.IngredientId);
-        Assert.Equal(10, submitted.IngredientUnitId);
+        Assert.Equal(12, submitted.IngredientUnitId);
         Assert.Equal(24, submitted.BaseQuantity);
         Assert.Equal("Kitchen consumption", submitted.Notes);
 
@@ -421,7 +423,7 @@ public class InventoryViewModelTests
             inventoryService);
 
         viewModel.SelectedIngredient = CreateIngredient();
-        viewModel.WasteSelectedUnit = viewModel.IngredientUnits[1];
+        viewModel.WasteSelectedUnit = viewModel.MeasurementUnits[0];
         viewModel.WasteQuantity = 250;
         viewModel.Notes = "Damaged ingredient";
 
@@ -481,7 +483,7 @@ public class InventoryViewModelTests
             inventoryService);
 
         viewModel.SelectedIngredient = CreateIngredient();
-        viewModel.WasteSelectedUnit = viewModel.IngredientUnits[0];
+        viewModel.WasteSelectedUnit = viewModel.MeasurementUnits[1];
         viewModel.WasteQuantity = 3;
         viewModel.Notes = "Expired stock";
 
@@ -521,7 +523,7 @@ public class InventoryViewModelTests
         Assert.Equal("Consumption failed.", viewModel.ErrorMessage);
         Assert.False(viewModel.IsBusy);
         Assert.Equal(2, viewModel.ConsumeQuantity);
-        Assert.Equal(10, viewModel.ConsumeSelectedUnit!.IngredientUnitId);
+        Assert.Equal(12, viewModel.ConsumeSelectedUnit!.IngredientUnitId);
         Assert.Equal("Kitchen use", viewModel.Notes);
     }
 
@@ -601,6 +603,33 @@ public class InventoryViewModelTests
         Assert.False(viewModel.IsBusy);
     }
 
+    [Fact]
+    public async Task ConsumeCommand_ShouldRequireConfirmationBeforeUsingNegativePackageBalance()
+    {
+        var inventoryService = new FakeInventoryService();
+        var details = CreateDetails(hasOpeningStock: true);
+        details.Units[0].Packages[0].RemainingQuantity = 1_000_000;
+
+        var viewModel = CreateViewModel(
+            new FakeIngredientService { Details = details },
+            inventoryService);
+
+        viewModel.SelectedIngredient = CreateIngredient();
+        viewModel.ConsumeSelectedUnit = viewModel.MeasurementUnits[0];
+        viewModel.ConsumeQuantity = 2m;
+
+        await viewModel.ConsumeCommand.ExecuteAsync(null);
+
+        Assert.Null(inventoryService.SubmittedConsumeDto);
+        Assert.True(viewModel.HasShortageWarning);
+        Assert.Contains("continue anyway", viewModel.ShortageWarningMessage);
+
+        await viewModel.ContinueShortageCommand.ExecuteAsync(null);
+
+        Assert.NotNull(inventoryService.SubmittedConsumeDto);
+        Assert.False(viewModel.HasShortageWarning);
+    }
+
     private static InventoryViewModel CreateViewModel(
         FakeIngredientService? ingredientService = null,
         FakeInventoryService? inventoryService = null)
@@ -633,6 +662,7 @@ public class InventoryViewModelTests
             BaseUnitSymbol = "g",
             IsActive = true,
             HasOpeningStock = hasOpeningStock,
+            CurrentStockPackageId = 100,
             Units =
             [
                 new IngredientUnitDto
@@ -642,7 +672,20 @@ public class InventoryViewModelTests
                     UnitName = "Bag",
                     UnitSymbol = "bag",
                     ConversionFactor = 12,
-                    IsPackaging = true
+                    IsPackaging = true,
+                    Packages =
+                    [
+                        new StockPackageDto
+                        {
+                            Id = 100,
+                            IngredientUnitId = 10,
+                            UnitName = "Bag",
+                            UnitSymbol = "bag",
+                            RemainingQuantity = 100_000_000,
+                            RemainingValue = 10_000,
+                            Status = Restaurant.DAL.Entities.PackageStatus.Opened
+                        }
+                    ]
                 },
                 new IngredientUnitDto
                 {
@@ -651,6 +694,15 @@ public class InventoryViewModelTests
                     UnitName = "Gram",
                     UnitSymbol = "g",
                     ConversionFactor = 1,
+                    IsPackaging = false
+                },
+                new IngredientUnitDto
+                {
+                    IngredientUnitId = 12,
+                    UnitId = 4,
+                    UnitName = "Dozen",
+                    UnitSymbol = "dz",
+                    ConversionFactor = 12,
                     IsPackaging = false
                 }
             ]
