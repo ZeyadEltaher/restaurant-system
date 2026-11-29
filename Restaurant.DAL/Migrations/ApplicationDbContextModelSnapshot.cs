@@ -379,7 +379,6 @@ namespace Restaurant.DAL.Migrations
                 {
                     b.HasOne("Restaurant.DAL.Entities.MenuItem", "MenuItem").WithMany().HasForeignKey("MenuItemId").OnDelete(DeleteBehavior.Restrict).IsRequired();
                     b.Navigation("MenuItem");
-                    b.Navigation("Ingredients");
                 });
             modelBuilder.Entity("Restaurant.DAL.Entities.RecipeIngredient", b =>
                 {
