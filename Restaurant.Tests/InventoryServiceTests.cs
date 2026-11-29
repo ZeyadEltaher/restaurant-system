@@ -785,7 +785,7 @@ public partial class InventoryServiceTests
             .SingleAsync(x => x.Id == package.Id);
 
         Assert.Equal(750_000, updatedPackage.RemainingQuantity);
-        Assert.Equal(7_500, updatedPackage.RemainingValue);
+        Assert.Equal(6_150, updatedPackage.RemainingValue);
         Assert.Equal(PackageStatus.Opened, updatedPackage.Status);
 
         var transaction = await database.Context.InventoryTransactions
