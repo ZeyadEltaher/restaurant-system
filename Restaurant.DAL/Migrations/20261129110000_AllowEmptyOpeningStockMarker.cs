@@ -1,7 +1,11 @@
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Restaurant.DAL.Context;
 
 namespace Restaurant.DAL.Migrations;
 
+[DbContext(typeof(ApplicationDbContext))]
+[Migration("20261129110000_AllowEmptyOpeningStockMarker")]
 public partial class AllowEmptyOpeningStockMarker : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
