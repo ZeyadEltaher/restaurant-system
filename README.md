@@ -46,7 +46,7 @@ EF Core migrations run automatically on startup. Built-in units are inserted by 
 - Consumption, Waste, and Adjustment Out show a shortage warning before saving. The operator can change the source or continue anyway.
 - If an operation exceeds the positive quantity in the selected package, the deficit stays on that same package. Repeated operations continue its negative balance (for example, `5 - 7 = -2`, then `-2 - 3 = -5`).
 - Only the positive quantity available in the package carries its remaining cost. The excess quantity is valued at zero, and package remaining value never becomes negative.
-- A package with a positive balance is Opened; a zero balance is Empty; a negative balance remains Opened. Returned packages cannot be selected as a source. Existing legacy negative quantities in unassigned stock are not silently reassigned to a package; they require an explicit stock reconciliation.
+- A package with its full original quantity is Unopened; a partially remaining positive quantity is Opened; a zero balance is Empty; a negative balance remains Opened. Returned packages cannot be selected as a source. Existing legacy negative quantities in unassigned stock are not silently reassigned to a package; they require an explicit stock reconciliation.
 - Adjustment In adds quantity and the operator-entered value to the Current Stock Source. It can recover a negative balance and can make the remaining quantity exceed the original package quantity.
 - Purchase Return is allowed only for a non-current package with positive remaining quantity. Current, empty, negative, and already-returned packages are rejected.
 
