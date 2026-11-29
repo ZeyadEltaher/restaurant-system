@@ -81,6 +81,30 @@ public class MenuServiceTests
         Assert.Contains("active ingredient", result.Message!.ToLowerInvariant());
     }
 
+
+    [Fact]
+    public async Task MenuItem_ShouldPersistAndReturnOptionalImagePath()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options;
+        await using var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var service = new MenuService(db);
+
+        var saved = await service.SaveMenuItemAsync(new SaveMenuItemDto
+        {
+            Name = "Pasta",
+            PriceMinorUnits = 17500,
+            ImagePath = "/local/menu-images/pasta.webp"
+        });
+
+        Assert.True(saved.IsSuccess);
+        Assert.Equal("/local/menu-images/pasta.webp", saved.Data!.ImagePath);
+        var loaded = await service.GetMenuAsync();
+        Assert.Equal("/local/menu-images/pasta.webp", loaded.Data!.Single().ImagePath);
+    }
+
     [Fact]
     public async Task SaveMenuItem_ShouldRejectCaseInsensitiveDuplicateName()
     {
