@@ -26,7 +26,9 @@ EF Core migrations run automatically at startup. Before upgrading an existing in
 - Attach ingredient-specific measurement and packaging units with conversion factors.
 - Create and reuse custom unit catalog entries.
 - Measurement quantities convert to base units using six-decimal scaled integer arithmetic.
-- Package contents are entered in base units; a packaging unit's conversion factor is not multiplied into package contents.
+- Purchase package contents are derived from the selected packaging unit's conversion factor; the operator enters package count and total purchase value only.
+- Opening-stock original and remaining quantities are entered in the selected packaging unit (including partial packages) and converted to base units before storage.
+- All stock package and stock-balance quantities remain stored in scaled base units; adjustment quantities continue to use measurement-unit conversions.
 
 ## Inventory
 
