@@ -361,3 +361,27 @@ After meaningful changes, update this file with date, business decision, impleme
 - Final-head verification: Release build, 102 automated tests, and Linux x64/Windows x64 self-contained desktop publish. See the current branch's GitHub Actions history for exact run results.
 
 **Operator-only checks:** apply the new migrations to the user's local SQLite database, launch the app, verify image picker/display on the target desktop, and manually exercise shortage confirmation and order flow against the local inventory data. These checks cannot be performed from the repository-side GitHub runner.
+
+## 18. Phase 5 — In-depth UI redesign (Glassmorphism reference)
+
+**Goal:** redesign every existing Restaurant application view and shared interaction using the supplied Avalonia reference's visual language, while retaining Restaurant's real content, workflows, business rules and accessibility.
+
+**Primary design reference:** [UI Reference Specification](UI-REFERENCE-SPEC.md). The original uploaded XAML is intended to be preserved unchanged at `docs/ui-reference/MainWindow.axaml`. The uploaded source is currently available to the project operator as `MainWindow.axaml`; it must be copied into that repository path as a separate, non-runtime documentation asset. It must not be included as an application view or compiled resource.
+
+**Reference analysis:** the source is an 820-line Avalonia XAML dashboard. It defines Inter typography; a pale blue/lavender/mint blurred backdrop; translucent white glass surfaces and subtle edges; dark blue-grey text; royal-blue action states; 4px-based spacing; 16px panel / 10px control / 8px badge radii; shared button, tab, search, filter-chip, row, chart-bar and alert styles; and a two-column dashboard composition. Source timings include 140–180ms control transitions, 280ms row fade, 360ms chart-bar animation and 180ms alert fade/slide. Full detail and exact source token values are documented in `docs/UI-REFERENCE-SPEC.md`.
+
+**Implementation requirements:**
+- [ ] Preserve the original reference file unchanged at `docs/ui-reference/MainWindow.axaml`.
+- [ ] Audit all existing views, dialogs, shared styles, navigation and interaction states before visual implementation.
+- [ ] Establish shared Avalonia resource dictionaries, design tokens, typography, surfaces, spacing, radii, shadows and reusable component styles.
+- [ ] Redesign the application shell, navigation and view/window transitions.
+- [ ] Redesign every existing module view using real Restaurant data and workflows.
+- [ ] Apply consistent visual language to forms, tables, filters, buttons, dialogs, flyouts, notifications, charts and status indicators where those controls exist.
+- [ ] Implement hover, pressed, selected, focused, disabled, loading, empty, error, success and confirmation states.
+- [ ] Preserve keyboard navigation, visible focus, contrast, readable text, accessible names, target sizes and reduced-motion behavior where supported.
+- [ ] Ensure supported window sizes remain usable without clipping or inaccessible content.
+- [ ] Verify Release build, all automated tests and manual visual/interaction acceptance across every view.
+
+**Non-negotiable boundaries:** copy the reference's visual style, hierarchy, component treatment and motion language—not its sample content or fake data. Do not add Customers, Payments, Analytics or other modules simply because they appear in the sample. Do not weaken or alter inventory, recipe, menu or order business rules. Do not apply decorative animation where it harms usability. The source does not specify every screen, responsive breakpoint or a complete navigation-transition system; adapt those parts explicitly and consistently.
+
+**Status:** reference received and analyzed; specification committed. Full visual implementation has not started. Phase 5 is the next planned phase.
