@@ -58,6 +58,8 @@ public sealed class MenuService : IMenuService
 
     public async Task<Result> SaveRecipeAsync(SaveRecipeDto dto)
     {
+        if(dto.MenuItemId<=0) return Result.Failure("A valid menu item is required.");
+        if(dto.Ingredients is null) return Result.Failure("Recipe ingredients are required.");
         if(dto.YieldServings<=0) return Result.Failure("Recipe yield must be at least one serving.");
         if(dto.Instructions?.Length>4000) return Result.Failure("Recipe instructions cannot exceed 4000 characters.");
         if(dto.Ingredients.Count==0) return Result.Failure("A recipe must contain at least one ingredient.");
@@ -77,12 +79,20 @@ public sealed class MenuService : IMenuService
             return Result.Failure("Every recipe line must use an active ingredient and one of its configured units.");
         foreach(var input in dto.Ingredients)
             if(input.PreparationNote?.Length>500) return Result.Failure("Preparation notes cannot exceed 500 characters.");
-        var lines=dto.Ingredients.Select(input=>{
-            var unit=valid.Single(x=>x.Id==input.IngredientUnitId);
-            var baseQuantity=UnitConversion.ToBaseUnits(input.QuantityScaled,unit.ConversionFactor);
-            if(baseQuantity<=0) throw new InvalidOperationException("The converted quantity is below supported precision.");
-            return new RecipeIngredient { IngredientId=input.IngredientId,IngredientUnitId=input.IngredientUnitId,UnitQuantityScaled=input.QuantityScaled,ConversionFactorSnapshot=unit.ConversionFactor,QuantityBaseUnits=baseQuantity,IsOptional=input.IsOptional,PreparationNote=input.PreparationNote?.Trim() };
-        }).ToList();
+        List<RecipeIngredient> lines;
+        try
+        {
+            lines=dto.Ingredients.Select(input=>{
+                var unit=valid.Single(x=>x.Id==input.IngredientUnitId);
+                var baseQuantity=UnitConversion.ToBaseUnits(input.QuantityScaled,unit.ConversionFactor);
+                if(baseQuantity<=0) throw new InvalidOperationException("The converted quantity is below supported precision.");
+                return new RecipeIngredient { IngredientId=input.IngredientId,IngredientUnitId=input.IngredientUnitId,UnitQuantityScaled=input.QuantityScaled,ConversionFactorSnapshot=unit.ConversionFactor,QuantityBaseUnits=baseQuantity,IsOptional=input.IsOptional,PreparationNote=input.PreparationNote?.Trim() };
+            }).ToList();
+        }
+        catch (Exception ex) when (ex is OverflowException or ArgumentOutOfRangeException or InvalidOperationException)
+        {
+            return Result.Failure($"Recipe quantity conversion failed: {ex.Message}");
+        }
         if(item.Recipe is null) item.Recipe=new Recipe { YieldServings=dto.YieldServings,Instructions=dto.Instructions?.Trim(),UpdatedAtUtc=DateTime.UtcNow,Ingredients=lines };
         else { item.Recipe.YieldServings=dto.YieldServings; item.Recipe.Instructions=dto.Instructions?.Trim(); item.Recipe.UpdatedAtUtc=DateTime.UtcNow; _db.RecipeIngredients.RemoveRange(item.Recipe.Ingredients); item.Recipe.Ingredients=lines; }
         await _db.SaveChangesAsync();
