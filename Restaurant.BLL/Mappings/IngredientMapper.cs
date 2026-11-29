@@ -51,6 +51,7 @@ public static class IngredientMapper
                         .Select(p => new StockPackageDto
                         {
                             Id = p.Id,
+                            IngredientUnitId = x.Id,
                             RemainingQuantity = p.RemainingQuantity,
                             RemainingValue = p.RemainingValue,
                             Status = p.Status,
