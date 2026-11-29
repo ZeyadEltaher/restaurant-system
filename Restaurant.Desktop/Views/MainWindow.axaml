@@ -9,18 +9,22 @@
     MinWidth="1100"
     MinHeight="720">
 
-    <Grid RowDefinitions="Auto,*" Margin="12" RowSpacing="10">
+    <Grid RowDefinitions="Auto,*" Margin="24" RowSpacing="16">
+        <Grid IsHitTestVisible="False">
+            <Ellipse Width="620" Height="620" Fill="#472D5BE3" Effect="blur(120)" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-240,-160,0"/>
+            <Ellipse Width="560" Height="560" Fill="#40885CF0" Effect="blur(120)" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-200,0,0,-220"/>
+            <Ellipse Width="460" Height="460" Fill="#3328B4B0" Effect="blur(120)" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,80,-200"/>
+        </Grid>
     <Border Grid.Row="0" Background="#173F43" CornerRadius="8" Padding="14" IsVisible="{Binding HasStartupError}">
         <TextBlock Text="{Binding StartupError}" Foreground="White" TextWrapping="Wrap"/>
     </Border>
-    <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}">
+    <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}" Background="Transparent">
     <TabItem Header="Ingredients">
         <Grid RowDefinitions="Auto,*" Margin="20">
         <StackPanel Grid.Row="0" Spacing="10">
             <TextBlock Text="Ingredients" FontSize="26" FontWeight="Bold"/>
 
-            <Border BorderBrush="LightGray" BorderThickness="1"
-                    CornerRadius="6" Padding="12">
+            <Border Classes="surface" Padding="12">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Create Ingredient" FontWeight="Bold"/>
 
@@ -62,10 +66,7 @@
               ColumnSpacing="16"
               Margin="0,16,0,0">
 
-            <Border Grid.Column="0"
-                    BorderBrush="LightGray"
-                    BorderThickness="1"
-                    CornerRadius="6"
+            <Border Classes="surface" Grid.Column="0"
                     Padding="10">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top"
@@ -138,8 +139,7 @@
                     <ItemsControl ItemsSource="{Binding Ingredients.SelectedIngredientDetails.Units}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="LightGray"
-                                        BorderThickness="1"
+                                <Border Classes="surface"
                                         CornerRadius="4"
                                         Padding="8"
                                         Margin="0,2">
@@ -156,9 +156,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <Border BorderBrush="LightGray"
-                            BorderThickness="1"
-                            CornerRadius="6"
+                    <Border Classes="surface"
                             Padding="10"
                             Margin="0,12,0,0">
 
@@ -259,9 +257,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border BorderBrush="LightGray"
-                            BorderThickness="1"
-                            CornerRadius="6"
+                    <Border Classes="surface"
                             Padding="10"
                             Margin="0,12,0,0">
                         <StackPanel Spacing="8">
@@ -300,9 +296,7 @@
                            FontSize="26"
                            FontWeight="Bold"/>
 
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Create Custom Unit"
@@ -335,10 +329,7 @@
                 </Border>
             </StackPanel>
 
-            <Border Grid.Row="1"
-                    BorderBrush="LightGray"
-                    BorderThickness="1"
-                    CornerRadius="6"
+            <Border Classes="surface" Grid.Row="1"
                     Padding="12"
                     Margin="0,16,0,0">
                 <DockPanel>
@@ -357,8 +348,7 @@
                     <ListBox ItemsSource="{Binding Units.Units}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="LightGray"
-                                        BorderThickness="1"
+                                <Border Classes="surface"
                                         CornerRadius="4"
                                         Padding="10"
                                         Margin="2">
@@ -442,9 +432,7 @@
                             StringFormat='Loading details: {0}'}"/>
 
                 <!-- Stock information -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="6">
                         <TextBlock Text="Stock Information"
@@ -472,9 +460,7 @@
                 </Border>
 
                 <!-- Units -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Configured Units"
@@ -484,8 +470,7 @@
                         <ItemsControl ItemsSource="{Binding Inventory.IngredientUnits}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="LightGray"
-                                            BorderThickness="1"
+                                    <Border Classes="surface"
                                             CornerRadius="4"
                                             Padding="8"
                                             Margin="0,2">
@@ -513,9 +498,7 @@
                          Height="70"/>
 
                 <!-- Opening Stock -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Opening Stock"
@@ -528,8 +511,7 @@
                         <ItemsControl ItemsSource="{Binding Inventory.OpeningStockLines}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="LightGray"
-                                            BorderThickness="1"
+                                    <Border Classes="surface"
                                             Padding="8"
                                             Margin="0,4">
                                         <StackPanel Spacing="6">
@@ -576,9 +558,7 @@
                 </Border>
 
                 <!-- Purchase -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="10">
                         <TextBlock Text="Purchase Stock"
@@ -595,9 +575,7 @@
                         <ItemsControl ItemsSource="{Binding Inventory.PurchaseStockLines}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="LightGray"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
+                                    <Border Classes="surface"
                                             Padding="10"
                                             Margin="0,4">
                                         <StackPanel Spacing="8">
@@ -676,9 +654,7 @@
                 </Border>
 
                                 <!-- Purchase Return -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Purchase Return"
@@ -709,9 +685,7 @@
                 </Border>
 
 <!-- Adjustment In -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Adjustment In"
@@ -724,8 +698,7 @@
                         <ItemsControl ItemsSource="{Binding Inventory.AdjustmentInLines}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="LightGray"
-                                            BorderThickness="1"
+                                    <Border Classes="surface"
                                             Padding="8"
                                             Margin="0,4">
                                         <StackPanel Spacing="6">
@@ -760,9 +733,7 @@
                 </Border>
 
                 <!-- Adjustment Out -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Adjustment Out"
@@ -775,8 +746,7 @@
                         <ItemsControl ItemsSource="{Binding Inventory.AdjustmentOutLines}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="LightGray"
-                                            BorderThickness="1"
+                                    <Border Classes="surface"
                                             Padding="8"
                                             Margin="0,4">
                                         <StackPanel Spacing="6">
@@ -808,9 +778,7 @@
                 </Border>
 
                 <!-- Consumption -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Consumption"
@@ -836,9 +804,7 @@
                 </Border>
 
                 <!-- Waste -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Waste"
@@ -864,9 +830,7 @@
                 </Border>
 
                             <!-- Transaction History -->
-                <Border BorderBrush="LightGray"
-                        BorderThickness="1"
-                        CornerRadius="6"
+                <Border Classes="surface"
                         Padding="12">
                     <StackPanel Spacing="8">
                         <TextBlock Text="Recent Inventory History"
@@ -912,7 +876,7 @@
     </TabItem>
     <TabItem Header="Menu">
       <Grid ColumnDefinitions="320,*" Margin="20" ColumnSpacing="16">
-        <Border Grid.Column="0" BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="10">
+        <Border Classes="surface" Grid.Column="0" Padding="10">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="8">
               <TextBlock Text="Menu Items" FontSize="22" FontWeight="Bold"/>
@@ -938,7 +902,7 @@
             <Button Content="New menu item" Command="{Binding Menu.NewCommand}" HorizontalAlignment="Left"/>
             <TextBox Text="{Binding Menu.Name}" PlaceholderText="Menu item name"/>
             <TextBox Text="{Binding Menu.Description}" PlaceholderText="Description" AcceptsReturn="True" MinHeight="64"/>
-            <Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="8" MaxWidth="360">
+            <Border Classes="surface" Padding="8" MaxWidth="360">
               <StackPanel Spacing="8">
                 <Image Source="{Binding Menu.ImagePreview}" IsVisible="{Binding Menu.HasImage}" Height="180" Stretch="UniformToFill"/>
                 <Border Background="#F1EEE6" Height="180" IsVisible="{Binding !Menu.HasImage}" CornerRadius="4">
@@ -965,7 +929,7 @@
             <Button Content="Save menu item" Command="{Binding Menu.SaveCommand}" IsEnabled="{Binding !Menu.IsBusy}" HorizontalAlignment="Left"/>
             <TextBlock Text="{Binding Menu.Error}" Foreground="Red" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding Menu.Success}" Foreground="Green" TextWrapping="Wrap"/>
-            <Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="12">
+            <Border Classes="surface" Padding="12">
               <StackPanel Spacing="10">
                 <TextBlock Text="Recipe" FontSize="22" FontWeight="Bold"/>
                 <TextBlock Text="Define the batch yield, ingredients, measurement units and preparation instructions." TextWrapping="Wrap" Foreground="Gray"/>
@@ -1009,7 +973,7 @@
     </TabItem>
     <TabItem Header="Orders">
       <Grid ColumnDefinitions="360,*" Margin="20" ColumnSpacing="16">
-        <Border Grid.Column="0" BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="10">
+        <Border Classes="surface" Grid.Column="0" Padding="10">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Spacing="8">
               <TextBlock Text="Orders" FontSize="22" FontWeight="Bold"/>
@@ -1068,7 +1032,7 @@
             </StackPanel>
             <TextBlock Text="{Binding Orders.Error}" Foreground="Red" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding Orders.Success}" Foreground="Green" TextWrapping="Wrap"/>
-            <Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="6" Padding="12">
+            <Border Classes="surface" Padding="12">
               <StackPanel Spacing="8">
                 <TextBlock Text="Selected Order" FontSize="20" FontWeight="Bold"/>
                 <TextBlock Text="{Binding Orders.SelectedOrder.OrderNumber}"/>
@@ -1092,7 +1056,7 @@
                 <ItemsControl ItemsSource="{Binding Orders.SelectedOrder.InventoryTransactions}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,3">
+                      <Border Classes="surface" CornerRadius="4" Padding="8" Margin="0,3">
                         <StackPanel Spacing="3">
                           <TextBlock Text="{Binding IngredientName}" FontWeight="Bold"/>
                           <TextBlock Text="{Binding QuantityDisplay, StringFormat='Base quantity delta: {0}'}"/>
