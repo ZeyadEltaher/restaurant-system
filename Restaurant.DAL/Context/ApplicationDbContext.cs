@@ -12,6 +12,9 @@ public class ApplicationDbContext : DbContext
     }
 
     public DbSet<Unit> Units => Set<Unit>();
+    public DbSet<MenuItem> MenuItems => Set<MenuItem>();
+    public DbSet<Recipe> Recipes => Set<Recipe>();
+    public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();
     public DbSet<IngredientUnit> IngredientUnits => Set<IngredientUnit>();
     public DbSet<StockBalance> StockBalances => Set<StockBalance>();
