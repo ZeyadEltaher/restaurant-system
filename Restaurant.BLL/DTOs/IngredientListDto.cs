@@ -14,5 +14,10 @@ public class IngredientListDto
 
     public long StockQuantity { get; set; }
 
+    public decimal StockQuantityDisplay =>
+        StockQuantity / (decimal)Restaurant.DAL.Entities.InventoryPrecision.QuantityScale;
+
     public long InventoryValue { get; set; }
+
+    public decimal InventoryValueDisplay => InventoryValue / 100m;
 }
