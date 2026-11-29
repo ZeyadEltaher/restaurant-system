@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddTransient<IngredientsViewModel>();
         services.AddTransient<UnitsViewModel>();
         services.AddTransient<InventoryViewModel>();
+        services.AddTransient<MenuViewModel>();
 
         return services;
     }
